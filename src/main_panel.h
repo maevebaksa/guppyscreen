@@ -113,10 +113,13 @@ class MainPanel : public NotifyConsumer {
 
   std::map<std::string, std::shared_ptr<SensorContainer>> sensors;
   
-  ButtonContainer homing_btn;
-  ButtonContainer extrude_btn;
-  ButtonContainer action_btn;
-  ButtonContainer led_btn;
-  ButtonContainer print_btn;
+  enum Action { Home, Back, Macros, Emergency, Move, Temperature, Extrude, More,
+                Print, Fans, Led, Console, Tune, Settings, Cooldown };
+  void navigate(Action action);
+  lv_obj_t *tile(lv_obj_t *parent, Action action, const lv_img_dsc_t *icon,
+                 const char *text, int col, int row, int span=1);
+  void refresh_header();
+  lv_obj_t *menu{}, *more{}, *temperature{}, *summary{}, *title{}, *clock_label{};
+  lv_timer_t *clock_timer{};
 };
 #endif // __MAIN_PANEL_H__

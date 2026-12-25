@@ -29,6 +29,8 @@ class ExtruderPanel : public NotifyConsumer {
   KWebSocketClient &ws;
   lv_obj_t *panel_cont;
   SpoolmanPanel &spoolman_panel;
+  std::string active_tool{"extruder"};
+  json readings;
   SensorContainer extruder_temp;
   Selector temp_selector;
   Selector length_selector;

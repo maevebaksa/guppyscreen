@@ -43,6 +43,10 @@ CSRCS 			+= $(wildcard $(LVGL_DIR)/assets/*.c)
 CSRCS			+= $(wildcard $(LVGL_DIR)/lv_touch_calibration/*.c)
 
 ASSET_DIR		= material
+ifdef GUPPY_FFCP2
+GUPPY_SMALL_SCREEN = 1
+DEFINES += -D GUPPY_FFCP2
+endif
 ifdef GUPPY_SMALL_SCREEN
 ASSET_DIR		= material_46
 DEFINES			+= -D GUPPY_SMALL_SCREEN

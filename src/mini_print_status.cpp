@@ -30,18 +30,18 @@ MiniPrintStatus::MiniPrintStatus(lv_obj_t *parent,
   
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW);
   
-  lv_obj_set_style_border_width(cont, 2, 0);
+  lv_obj_set_style_border_width(cont, 1, 0);
   lv_obj_set_style_radius(cont, 4, 0);
   
   lv_obj_add_flag(cont, LV_OBJ_FLAG_FLOATING);
-  lv_obj_align(cont, LV_ALIGN_TOP_LEFT, 0, -14 * scale);
+  lv_obj_align(cont, LV_ALIGN_TOP_LEFT, 0, 0);
   lv_obj_add_flag(cont, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(cont, cb, LV_EVENT_CLICKED, user_data);
 
-  lv_label_set_text(status_label, fmt::format("ETA: {}\nStatus: {}", eta, status).c_str());
+  lv_label_set_text(status_label, fmt::format("{}  {}", status, eta).c_str());
 
   lv_arc_set_rotation(progress_bar, 270);
-  lv_obj_set_size(progress_bar, 40 * scale, 40 * scale);
+  lv_obj_set_size(progress_bar, 32 * scale, 32 * scale);
   lv_obj_set_style_arc_width(progress_bar, 10 * scale, LV_PART_MAIN);
   lv_obj_set_style_arc_width(progress_bar, 10 * scale, LV_PART_INDICATOR);
   lv_arc_set_bg_angles(progress_bar, 0, 360);
@@ -77,12 +77,12 @@ lv_obj_t *MiniPrintStatus::get_container() {
 
 void MiniPrintStatus::update_eta(std::string &eta_str) {
   eta = eta_str;
-  lv_label_set_text(status_label, fmt::format("ETA: {}\nStatus: {}", eta, status).c_str());
+  lv_label_set_text(status_label, fmt::format("{}  {}", status, eta).c_str());
 }
 
 void MiniPrintStatus::update_status(std::string &status_str) {
   status = status_str;
-  lv_label_set_text(status_label, fmt::format("ETA: {}\nStatus: {}", eta, status).c_str());
+  lv_label_set_text(status_label, fmt::format("{}  {}", status, eta).c_str());
 }
 
 void MiniPrintStatus::update_progress(int p) {

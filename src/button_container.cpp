@@ -16,6 +16,11 @@ ButtonContainer::ButtonContainer(lv_obj_t *parent,
   , prompt_callback(pcb)
 {
   lv_obj_set_style_pad_all(btn_cont, 0, 0);
+  static constexpr uint32_t colors[] = {0xed6500, 0xb10080, 0x009384, 0xa7e100};
+  lv_obj_set_style_border_side(btn_cont, LV_BORDER_SIDE_BOTTOM, 0);
+  lv_obj_set_style_border_width(btn_cont, 3, 0);
+  lv_obj_set_style_border_color(btn_cont, lv_color_hex(colors[lv_obj_get_index(btn_cont) % 4]), 0);
+  lv_obj_set_style_bg_color(btn_cont, lv_color_hex(0x324a5e), LV_STATE_PRESSED);
   auto width_scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
   lv_obj_set_size(btn_cont, 150 * width_scale, LV_SIZE_CONTENT);
 

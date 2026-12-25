@@ -1,3 +1,5 @@
+#include "ks_icons.h"
+#include "config.h"
 #include "main_panel.h"
 #include "state.h"
 #include "lvgl/lvgl.h"
@@ -29,7 +31,7 @@ MainPanel::MainPanel(KWebSocketClient &websocket,
   , homing_panel(ws, lock)
   , fan_panel(ws, lock)
   , led_panel(ws, lock)    
-  , tabview(lv_tabview_create(lv_scr_act(), LV_DIR_LEFT, 60))
+  , tabview(lv_tabview_create(lv_scr_act(), LV_DIR_LEFT, lv_disp_get_hor_res(nullptr)/10))
   , main_tab(lv_tabview_add_tab(tabview, HOME_SYMBOL))
   , macros_tab(lv_tabview_add_tab(tabview, MACROS_SYMBOL))
   , macros_panel(ws, lock, macros_tab)
@@ -48,11 +50,6 @@ MainPanel::MainPanel(KWebSocketClient &websocket,
   , spoolman_panel(sm)
   , temp_cont(lv_obj_create(main_cont))
   , temp_chart(lv_chart_create(main_cont))
-  , homing_btn(main_cont, &move, "Homing", &MainPanel::_handle_homing_cb, this)
-  , extrude_btn(main_cont, &filament_img, "Extrude", &MainPanel::_handle_extrude_cb, this)
-  , action_btn(main_cont, &fan, "Fans", &MainPanel::_handle_fanpanel_cb, this)
-  , led_btn(main_cont, &light_img, "LED", &MainPanel::_handle_ledpanel_cb, this)
-  , print_btn(main_cont, &print, "Print", &MainPanel::_handle_print_cb, this)
 {
     lv_style_init(&style);
     lv_style_set_img_recolor_opa(&style, LV_OPA_30);
@@ -64,12 +61,12 @@ MainPanel::MainPanel(KWebSocketClient &websocket,
 }
 
 MainPanel::~MainPanel() {
+  if (clock_timer) lv_timer_del(clock_timer);
+  sensors.clear();
   if (tabview != NULL) {
     lv_obj_del(tabview);
     tabview = NULL;
   }
-
-  sensors.clear();
 }
 
 void MainPanel::subscribe() {
@@ -83,6 +80,8 @@ PrinterTunePanel& MainPanel::get_tune_panel() {
 }
 
 void MainPanel::init(json &j) {
+  json initial = {{"params", json::array({j["/result/status"_json_pointer]})}};
+  extruder_panel.consume(initial);
   std::lock_guard<std::mutex> lock(lv_lock);
   for (const auto &el : sensors) {
     auto target_value = j[json::json_pointer(fmt::format("/result/status/{}/target", el.first))];
@@ -94,16 +93,26 @@ void MainPanel::init(json &j) {
     auto temp_value = j[json::json_pointer(fmt::format("/result/status/{}/temperature", el.first))];
     if (!temp_value.is_null()) {
       int value = temp_value.template get<int>();
-      el.second->update_series(value);
       el.second->update_value(value);
     }
   }
 
+  refresh_header();
   macros_panel.populate();
 
   auto fans = State::get_instance()->get_display_fans();
   print_status_panel.init(fans);
   printertune_panel.init(j);
+  ws.send_jsonrpc("server.temperature_store", [this](json &reply) {
+    std::lock_guard<std::mutex> guard(lv_lock);
+    const auto &store = reply["result"];
+    if (!store.is_object()) return;
+    for (const auto &entry : sensors) {
+      auto sensor = store.find(entry.first);
+      if (sensor != store.end() && sensor->contains("temperatures"))
+        entry.second->load_history(sensor->at("temperatures"));
+    }
+  });
 }
 
 void MainPanel::consume(json &j) {  
@@ -118,10 +127,10 @@ void MainPanel::consume(json &j) {
     auto temp_value = j[json::json_pointer(fmt::format("/params/0/{}/temperature", el.first))];
     if (!temp_value.is_null()) {
       int value = temp_value.template get<int>();
-      el.second->update_series(value);
       el.second->update_value(value);
     }
-  }  
+  }
+  refresh_header();
 }
 
 static void scroll_begin_event(lv_event_t * e)
@@ -191,81 +200,225 @@ void MainPanel::handle_print_cb(lv_event_t *event) {
   }
 }
 
-void MainPanel::create_main(lv_obj_t * parent)
-{
-    lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_ROW_WRAP);
+namespace {
+constexpr uint32_t bg = 0x13181c;
+constexpr uint32_t accent[] = {0xed6500, 0xb10080, 0x009384, 0xa7e100};
+void flat(lv_obj_t *obj) {
+  lv_obj_set_style_pad_all(obj, 0, 0);
+  lv_obj_set_style_bg_color(obj, lv_color_hex(bg), 0);
+  lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
+  lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+}
+}
 
-    static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
-    static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
-      LV_GRID_TEMPLATE_LAST};
+lv_obj_t *MainPanel::tile(lv_obj_t *parent, Action action, const lv_img_dsc_t *icon,
+                          const char *text, int col, int row, int span) {
+  auto *box = lv_obj_create(parent);
+  flat(box);
+  lv_obj_set_style_bg_color(box, lv_color_hex(0x324a5e), LV_STATE_PRESSED);
+  lv_obj_set_grid_cell(box, LV_GRID_ALIGN_STRETCH, col, span, LV_GRID_ALIGN_STRETCH, row, 1);
+  auto *image = lv_img_create(box);
+  int height = lv_disp_get_ver_res(nullptr);
+  lv_img_set_src(image, icon);
+  lv_img_set_size_mode(image, LV_IMG_SIZE_MODE_REAL);
+  lv_obj_set_style_img_recolor(image, action == Emergency ? lv_color_hex(0xff0000) : lv_color_white(), 0);
+  lv_obj_set_style_img_recolor_opa(image, LV_OPA_COVER, 0);
+  lv_obj_align(image, LV_ALIGN_CENTER, 0, text ? -height/30 : 0);
+  if (text) {
+    lv_obj_set_style_border_side(box, LV_BORDER_SIDE_BOTTOM, 0);
+    lv_obj_set_style_border_width(box, std::max(3,height/72), 0);
+    lv_obj_set_style_border_color(box, lv_color_hex(accent[(2*row + col) % 4]), 0);
+    auto *label = lv_label_create(box);
+    lv_label_set_text(label, text);
+    lv_obj_align(label, LV_ALIGN_CENTER, 0, height/16);
+  }
+  lv_obj_set_user_data(box, reinterpret_cast<void*>(uintptr_t(action)));
+  lv_obj_add_event_cb(box, [](lv_event_t *e) {
+    auto id = reinterpret_cast<uintptr_t>(lv_obj_get_user_data(lv_event_get_current_target(e)));
+    static_cast<MainPanel*>(e->user_data)->navigate(static_cast<Action>(id));
+  }, LV_EVENT_CLICKED, this);
+  return box;
+}
 
-    lv_obj_clear_flag(main_cont, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_height(main_cont, LV_PCT(100));
+void MainPanel::navigate(Action action) {
+  if (action == Emergency) {
+    auto &prompt = Config::get_instance()->get_json("/prompt_emergency_stop");
+    if (prompt == false) { ws.send_jsonrpc("printer.emergency_stop"); return; }
+    static const char *buttons[] = {"Stop", "Cancel", ""};
+    auto *box = lv_msgbox_create(nullptr, nullptr, "Emergency stop?", buttons, false);
+    lv_obj_add_event_cb(box, [](lv_event_t *e) {
+      auto *msg = lv_event_get_current_target(e);
+      if (lv_msgbox_get_active_btn(msg) == 0)
+        static_cast<MainPanel*>(e->user_data)->ws.send_jsonrpc("printer.emergency_stop");
+      lv_msgbox_close(msg);
+    }, LV_EVENT_VALUE_CHANGED, this);
+    lv_obj_center(box);
+    return;
+  }
+  numpad.hide();
+  switch (action) {
+    case Move: homing_panel.foreground(); return;
+    case Extrude: extruder_panel.foreground(); return;
+    case Print: print_panel.foreground(); return;
+    case Fans: fan_panel.foreground(); return;
+    case Led: led_panel.foreground(); return;
+    case Cooldown: ws.gcode_script("TURN_OFF_HEATERS"); return;
+    case Macros: lv_tabview_set_act(tabview, 1, LV_ANIM_OFF); return;
+    case Console: lv_tabview_set_act(tabview, 2, LV_ANIM_OFF); return;
+    case Tune: lv_tabview_set_act(tabview, 3, LV_ANIM_OFF); return;
+    case Settings: lv_tabview_set_act(tabview, 4, LV_ANIM_OFF); return;
+    case Back: if (lv_tabview_get_tab_act(tabview)) {
+      lv_tabview_set_act(tabview, 0, LV_ANIM_OFF); return;
+    } break;
+    default: break;
+  }
+  lv_tabview_set_act(tabview, 0, LV_ANIM_OFF);
+  for (auto *group : {menu, more, temperature}) lv_obj_add_flag(group, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_clear_flag(action == More ? more : action == Temperature ? temperature : menu,
+                    LV_OBJ_FLAG_HIDDEN);
+}
 
-    lv_obj_set_flex_grow(main_cont, 1);
-    lv_obj_set_grid_dsc_array(main_cont, grid_main_col_dsc, grid_main_row_dsc);    
+void MainPanel::refresh_header() {
+  std::string info;
+  for (const auto &s : sensors) {
+    const char *key = s.first == "extruder" ? "T0" : s.first == "extruder1" ? "T1" :
+                      s.first == "heater_bed" ? "Bed" : nullptr;
+    if (key && s.second->reading() != -999) info += fmt::format("{} {}°  ", key, s.second->reading());
+  }
+  if (info != lv_label_get_text(summary)) lv_label_set_text(summary, info.c_str());
+}
 
-    lv_obj_set_grid_cell(homing_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_CENTER, 0, 1);
-    lv_obj_set_grid_cell(extrude_btn.get_container(), LV_GRID_ALIGN_CENTER, 3, 1, LV_GRID_ALIGN_CENTER, 0, 1);
-    lv_obj_set_grid_cell(action_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_CENTER, 1, 1);
-    lv_obj_set_grid_cell(led_btn.get_container(), LV_GRID_ALIGN_CENTER, 3, 1, LV_GRID_ALIGN_CENTER, 1, 1);
-    lv_obj_set_grid_cell(print_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 2, LV_GRID_ALIGN_CENTER, 2, 1);
+void MainPanel::create_main(lv_obj_t *parent) {
+  const int width = lv_disp_get_hor_res(nullptr), h = lv_disp_get_ver_res(nullptr);
+  const int railw = width / 10, w = width - railw;
+  // Keep the native tabview pages. Cover only its button matrix with the action bar.
+  auto *rail = lv_obj_create(tabview);
+  flat(rail);
+  lv_obj_add_flag(rail, LV_OBJ_FLAG_FLOATING);
+  lv_obj_set_size(rail, railw, h);
+  lv_obj_align(rail, LV_ALIGN_TOP_LEFT, 0, 0);
+  static lv_coord_t one[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t two[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t three[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t four[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  lv_obj_set_grid_dsc_array(rail, one, four);
+  tile(rail, Back, &ks::back, nullptr, 0, 0);
+  tile(rail, Home, &ks::main, nullptr, 0, 1);
+  tile(rail, Macros, &ks::custom_script, nullptr, 0, 2);
+  tile(rail, Emergency, &ks::emergency, nullptr, 0, 3);
 
-    lv_obj_clear_flag(temp_cont, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(temp_cont, LV_PCT(50), LV_PCT(50));
-    lv_obj_set_style_pad_all(temp_cont, 0, 0);
-
-    lv_obj_set_flex_flow(temp_cont, LV_FLEX_FLOW_ROW_WRAP);
-    lv_obj_set_grid_cell(temp_cont, LV_GRID_ALIGN_START, 0, 2, LV_GRID_ALIGN_CENTER, 0, 2);
-    
-    lv_obj_align(temp_chart, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_set_size(temp_chart, LV_PCT(45), LV_PCT(40));
-    lv_obj_set_style_size(temp_chart, 0, LV_PART_INDICATOR);
-
-    lv_chart_set_range(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 300);
-    lv_obj_set_grid_cell(temp_chart, LV_GRID_ALIGN_END, 0, 2, LV_GRID_ALIGN_END, 2, 1);
-    lv_chart_set_axis_tick(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 0, 6, 5, true, 50);
-
-    lv_chart_set_div_line_count(temp_chart, 3, 8);
-    lv_chart_set_point_count(temp_chart, 5000);
-    lv_chart_set_zoom_x(temp_chart, 5000);
-    lv_obj_scroll_to_x(temp_chart, LV_COORD_MAX, LV_ANIM_OFF);
+  flat(parent);
+  flat(main_cont);
+  lv_obj_set_size(main_cont, LV_PCT(100), LV_PCT(100));
+  summary = lv_label_create(main_cont);
+  lv_label_set_text(summary, "");
+  lv_obj_align(summary, LV_ALIGN_TOP_LEFT, 4, 3);
+  title = lv_label_create(main_cont);
+  auto printer = Config::get_instance()->get_json("/default_printer");
+  lv_label_set_text(title, printer.is_string() ? printer.get<std::string>().c_str() : "Printer");
+  lv_obj_set_width(title, w/3);
+  lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
+  lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_align(title, LV_ALIGN_TOP_MID, w/9, 3);
+  clock_label = lv_label_create(main_cont);
+  lv_obj_align(clock_label, LV_ALIGN_TOP_RIGHT, -6, 3);
+  clock_timer = lv_timer_create([](lv_timer_t *timer) {
+    std::time_t now = std::time(nullptr);
+    std::tm t{};
+    localtime_r(&now, &t);
+    char value[8];
+    std::strftime(value, sizeof(value), "%H:%M", &t);
+    auto *panel = static_cast<MainPanel*>(timer->user_data);
+    auto *label = panel->clock_label;
+    if (std::string(value) != lv_label_get_text(label)) lv_label_set_text(label, value);
+    for (const auto &entry : panel->sensors) {
+      const int v = entry.second->reading();
+      if (v != -999) entry.second->update_series(v);
+    }
+  }, 1000, this);
+  lv_timer_ready(clock_timer);
+  auto *heading = lv_label_create(main_cont);
+  lv_label_set_text(heading, "Temp (°C)");
+  lv_obj_align(heading, LV_ALIGN_TOP_LEFT, w*31/100, h/12);
+  flat(temp_cont);
+  lv_obj_set_pos(temp_cont, 4, h*15/100);
+  lv_obj_set_size(temp_cont, w/2-8, h*47/100);
+  lv_obj_set_flex_flow(temp_cont, LV_FLEX_FLOW_COLUMN);
+  lv_obj_add_flag(temp_cont, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scroll_dir(temp_cont, LV_DIR_VER);
+  lv_obj_set_style_pad_row(temp_cont, 4, 0);
+  flat(temp_chart);
+  lv_obj_set_pos(temp_chart, w/16, h*65/100);
+  lv_obj_set_size(temp_chart, w*41/100, h*30/100);
+  lv_obj_set_style_radius(temp_chart, 0, 0);
+  lv_obj_set_style_border_width(temp_chart, 1, 0);
+  lv_obj_set_style_border_color(temp_chart, lv_color_hex(0x63686c), 0);
+  lv_obj_set_style_line_color(temp_chart, lv_color_hex(0x31373c), LV_PART_MAIN);
+  lv_obj_set_style_text_font(temp_chart, &lv_font_montserrat_10, LV_PART_TICKS);
+  lv_obj_set_style_size(temp_chart, 0, LV_PART_INDICATOR);
+  lv_chart_set_range(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 300);
+  lv_chart_set_axis_tick(temp_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 0, 4, 1, true, 30);
+  lv_chart_set_div_line_count(temp_chart, 4, 6);
+  lv_chart_set_point_count(temp_chart, 300);
+  for (int i = 0; i < 6; ++i) {
+    auto *tick = lv_label_create(main_cont);
+    lv_obj_set_style_text_font(tick, &lv_font_montserrat_10, 0);
+    lv_obj_set_style_text_color(tick, lv_color_hex(0xaaaaaa), 0);
+    lv_label_set_text(tick, i == 5 ? "Now" : fmt::format("-{}m", 5-i).c_str());
+    lv_obj_set_pos(tick, w/16 + w*41*i/500 - (i == 5 ? 15 : 10), h*95/100+2);
+  }
+  auto group = [&](){
+    auto *obj = lv_obj_create(main_cont);
+    flat(obj);
+    lv_obj_set_pos(obj, w/2, h/13);
+    lv_obj_set_size(obj, w/2-5, h-h/13-4);
+    lv_obj_set_style_pad_gap(obj, 5, 0);
+    lv_obj_set_grid_dsc_array(obj, two, three);
+    return obj;
+  };
+  menu = group();
+  tile(menu, Move, &ks::move, "Move", 0, 0);
+  tile(menu, Temperature, &ks::heat_up, "Temperature", 1, 0);
+  tile(menu, Extrude, &ks::extrude, "Extrude", 0, 1);
+  tile(menu, More, &ks::settings, "More", 1, 1);
+  tile(menu, Print, &ks::printer, "Print", 0, 2, 2);
+  more = group();
+  tile(more, Fans, &ks::fan, "Fans", 0, 0);
+  tile(more, Led, &ks::light, "LED", 1, 0);
+  tile(more, Macros, &ks::custom_script, "Macros", 0, 1);
+  tile(more, Console, &ks::console, "Console", 1, 1);
+  tile(more, Tune, &ks::fine_tune, "Tune", 0, 2);
+  tile(more, Settings, &ks::settings, "Settings", 1, 2);
+  lv_obj_add_flag(more, LV_OBJ_FLAG_HIDDEN);
+  temperature = group();
+  auto *hint = lv_label_create(temperature);
+  lv_obj_set_grid_cell(hint, LV_GRID_ALIGN_STRETCH, 0, 2, LV_GRID_ALIGN_CENTER, 0, 1);
+  lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, 0);
+  lv_label_set_text(hint, "Tap a heater on the left\nto set its target.");
+  tile(temperature, Cooldown, &ks::cool_down, "Cooldown", 0, 1, 2);
+  tile(temperature, Back, &ks::back, "Back", 0, 2, 2);
+  lv_obj_add_flag(temperature, LV_OBJ_FLAG_HIDDEN);
 }
 
 void MainPanel::create_sensors(json &temp_sensors) {
   std::lock_guard<std::mutex> lock(lv_lock);
+  numpad.hide();
   sensors.clear();
   for (auto &sensor : temp_sensors.items()) {
     std::string key = sensor.key();
     bool controllable = sensor.value()["controllable"].template get<bool>();
 
-    lv_color_t color_code = lv_palette_main(LV_PALETTE_ORANGE);
-    if (!sensor.value()["color"].is_number()) {
-      std::string color = sensor.value()["color"].template get<std::string>();
-      if (color == "red") {
-	color_code = lv_palette_main(LV_PALETTE_RED);
-      } else if (color == "purple") {
-	color_code = lv_palette_main(LV_PALETTE_PURPLE);
-      } else if (color == "blue") {
-	color_code = lv_palette_main(LV_PALETTE_BLUE);	
-      }
-    } else {
-      color_code = lv_palette_main((lv_palette_t)sensor.value()["color"].template get<int>());
-    }
-
-    std::string display_name = sensor.value()["display_name"].template get<std::string>();
-
-    const void* sensor_img = &heater;
-    if (key == "extruder") {
-      sensor_img = &extruder;
-    } else if (key == "heater_bed") {
-      sensor_img = &bed;
-    }
-
+    uint32_t rgb = key == "extruder" ? 0xed6500 : key == "extruder1" ? 0xed8500 :
+                   key == "heater_bed" ? 0x009384 : 0xb10080;
+    lv_color_t color_code = lv_color_hex(rgb);
+    std::string display_name = sensor.value()["display_name"].get<std::string>();
+    const auto *sensor_img = key == "extruder" ? &ks::extruder :
+                             key == "extruder1" ? &ks::extruder_1 :
+                             key == "heater_bed" ? &ks::bed : &ks::heater;
     lv_chart_series_t *temp_series =
       lv_chart_add_series(temp_chart, color_code, LV_CHART_AXIS_PRIMARY_Y);
 
-    sensors.insert({key, std::make_shared<SensorContainer>(ws, temp_cont, sensor_img, 150,
+    sensors.insert({key, std::make_shared<SensorContainer>(ws, temp_cont, sensor_img, 256,
 			   display_name.c_str(), color_code, controllable, false, numpad, key,
         		   temp_chart, temp_series)});
   }

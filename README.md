@@ -1,115 +1,61 @@
-# Guppy Screen for Klipper
+# GuppyScreen with KlipperScreen styling
 
-Guppy Screen is a touch UI for Klipper using APIs exposed by Moonraker. It builds on LVGL as a standalone executable, has no dependency on any display servers such as X/Wayland.
-<p align="center">
-    <a aria-label="Downloads" href="https://github.com/ballaswag/guppyscreen/releases">
-      <img src="https://img.shields.io/github/downloads/ballaswag/guppyscreen/total?style=flat-square">
-  </a>
-    <a aria-label="Stars" href="https://github.com/ballaswag/guppyscreen/stargazers">
-      <img src="https://img.shields.io/github/stars/ballaswag/guppyscreen?style=flat-square">
-  </a>
-    <a aria-label="Forks" href="https://github.com/ballaswag/guppyscreen/network/members">
-      <img src="https://img.shields.io/github/forks/ballaswag/guppyscreen?style=flat-square">
-  </a>
-    <a aria-label="License" href="https://github.com/ballaswag/guppyscreen/blob/develop/LICENSE">
-      <img src="https://img.shields.io/github/license/ballaswag/guppyscreen?style=flat-square">
-  </a>
-    <a aria-label="Last commit" href="https://github.com/ballswag/guppyscreen/commits/">
-      <img src="https://img.shields.io/github/last-commit/ballaswag/guppyscreen?style=flat-square">
-  </a>
-</p>
+A fork of [ballaswag/guppyscreen](https://github.com/ballaswag/guppyscreen) for a landscape touchscreen. It uses GuppyScreen's C++/LVGL client and Moonraker connection. The dashboard follows the default KlipperScreen Z-Bolt design. The experimental [Creator Pro 2 adapter](ffcp2/README.md) also runs **the original GTK KlipperScreen** when you want all of its panels and behavior.
 
-## Installation / Update
-Run the following interactive script via SSH on your K1/Max/CR-10 SE/Ender 3 V3 KE/Nebula Pad to install Guppy Screen.
+![480 × 320 GuppyScreen dashboard with dual tools and bed](ks/home.png)
 
-#### Material Design Theme
-```
-sh -c "$(wget --no-check-certificate -qO - https://raw.githubusercontent.com/ballaswag/guppyscreen/main/installer.sh)"
-```
+The screenshot is the compiled client connected to simulated Moonraker data. The menu follows Move, Temperature, Extrude, More and Print. Tap a heater to set its target. The rail provides Back, Main, Macros and emergency stop. More opens fans, LEDs, macros, console, tuning and settings. The temperature graph requests Moonraker history at startup and keeps five minutes of one-second samples. The active tool reading follows the toolhead in the extrusion panel.
 
-#### Z-Bolt Theme (Only for the K1/Max)
-```
-sh -c "$(wget --no-check-certificate -qO - https://raw.githubusercontent.com/ballaswag/guppyscreen/main/installer.sh)" -s zbolt
+![Additional printer controls](ks/more.png)
+
+## Pick the hardware path
+
+- **Stock FlashForge Creator Pro 2 display** — read the [protocol investigation and continuity worksheet](ffcp2/PROTOCOL.md) and [USB bridge instructions](ffcp2/README.md) first. The [Pico firmware](ffcp2/pico/ffcp2.uf2) is for a separate RP2040 board. The carrier ribbon assignment, power and backlight circuit still need physical verification. Do not connect the stock display to Pi DSI or leave it connected to the printer running Klipper.
+- **Replacement DSI screen like the guide** — use regular KlipperScreen on the Pi, or run the SDL build below in a local graphical session. No Pico is needed.
+- **Existing Linux touch display** — use the SDL client in an X session or adapt GuppyScreen's existing framebuffer targets. Only the Linux SDL build has been exercised for this fork.
+
+## Build on Debian or Raspberry Pi OS
+
+These commands build the fork, including the pinned LVGL dependencies. The original installers and updater fetch upstream binaries and will not install this interface. Use a fresh checkout to keep the changes separate from an existing installation.
+
+```bash
+sudo apt update
+sudo apt install git build-essential cmake libsdl2-dev
+git clone --recursive https://github.com/maevebaksa/guppyscreen.git
+cd guppyscreen
+JOBS=1 ./ks/build.sh
 ```
 
-### Install on a PI (Debian/Raspbian)
-Tested on a BTT Pad 7. Please install with care and make sure you're okay with resetting your setup if things break.
-```
-wget -O - https://raw.githubusercontent.com/ballaswag/guppyscreen/main/installer-deb.sh | bash
-```
+The default output is 480 × 320. For an 800 × 480 desktop build use `GUPPY_FFCP2= JOBS=1 ./ks/build.sh`. The script patches the three dependency checkouts using the upstream patches. It rebuilds the object directory, preserves an existing runtime configuration and uses the included [two-tool example](ks/guppyconfig.json) on a fresh installation.
 
-### Nightly Builds
-#### Material (Nightly)
-```
-sh -c "$(wget --no-check-certificate -qO - https://raw.githubusercontent.com/ballaswag/guppyscreen/main/installer.sh)" -s nightly
+Check `build/bin/guppyconfig.json` before connecting. It defaults to a local Moonraker server on port 7125. Check the names of your heaters and any filament macros. The home screen lets you control individual heaters. Changing tools and parking the carriages depend on your own Klipper configuration. The example does not supply IDEX motion macros. Check available travel and tool selection before using the move or extrusion commands.
+
+For a normal desktop session run the following from the repository root.
+
+```bash
+(cd build/bin && ./guppyscreen)
 ```
 
-#### Z-Bolt (Nightly)
-```
-sh -c "$(wget --no-check-certificate -qO - https://raw.githubusercontent.com/ballaswag/guppyscreen/main/installer.sh)" -s zbolt nightly
-```
+For a Pico-connected stock display use [the isolated X session launcher](ffcp2/README.md#launch-real-klipperscreen-or-guppyscreen) instead. To rebuild after a fast-forward update, run `git pull --ff-only` and repeat the build. If a future version changes submodule commits, review local submodule patches before running `git submodule update --init --recursive`.
 
-#### Raspbian Variant (Nightly)
-```
-wget -O - https://raw.githubusercontent.com/ballaswag/guppyscreen/main/installer-deb.sh | bash -s nightly
-```
+## What is verified
 
-### Android
-Guppy Screen works on Android! Download and try with the latest [APK](https://github.com/ballaswag/guppyscreen/releases/latest/download/app-release.apk).  
-  
-<img src="https://github.com/ballaswag/guppyscreen/assets/145094472/d0437cd6-9b82-470f-8889-c4a5b74bfa6e" alt="guppyscreen on android" width="600" />
+The fork renders in a Linux SDL simulator. We tested 480 × 320 and 800 × 480 layouts during development. The offline tests cover navigation, changing the second heater target against a mock server, the emergency confirmation and a simulated print. The styling carries into controls, while secondary panel geometry, fonts, dialogues and print workflows still differ from GTK KlipperScreen. For exact visual and functional parity choose the original KlipperScreen through the bridge. The Pi build, physical adapter, panel and printer remain untested.
 
-## Uninstall
-ssh into your K1/Max and run the follwow command:
-```
-/usr/data/guppyscreen/reinstall-creality.sh
+To reproduce the screenshots on Linux with the default build, install Pillow and websockets 13 or later in a virtual environment. The harness uses an isolated dummy display, a temporary configuration and a local mock server. It makes no printer connection.
+
+```bash
+python3 -m venv .venv-test
+.venv-test/bin/pip install pillow 'websockets>=13'
+.venv-test/bin/python ks/test/run.py home.png
+.venv-test/bin/python ks/test/run.py more.png 419,169
+.venv-test/bin/python ks/test/run.py status.png --printing
+.venv-test/bin/python ks/test/run.py emergency.png 21,277
+.venv-test/bin/python ks/test/run.py target.png 415,82 140,120 290,80 321,155 385,212 452,282
 ```
 
-## Features
-:white_check_mark: Console/Macro Shell  
-:white_check_mark: Bedmesh  
-:white_check_mark: Input Shaper (PSD graphs)  
-:white_check_mark: Belt Calibration/Excitate  
-:white_check_mark: Print Status  
-:white_check_mark: Spoolman Integration  
-:white_check_mark: Extrude/Retract  
-:white_check_mark: Temperature Control  
-:white_check_mark: Fans/LED/Move Control  
-:white_check_mark: Fine Tune (speed, flow, z-offset, Pressure Advance)  
-:white_check_mark: Limits (Velocity, Acel, Square Corner Velocity, etc.)  
-:white_check_mark: File Browser  
-:white_check_mark: Supports multiple screen resolutions  
-:white_check_mark: Cross platform releases (MIPS/ARM/x86)  
-:white_check_mark: TMC Metrics  
-:white_check_mark: Multi-Printer support  
+The last test should log a simulated `SET_HEATER_TEMPERATURE HEATER=extruder1 TARGET=148`. See [the adapter tests](ffcp2/README.md#tests-without-a-printer) for the independent firmware and X11 checks.
 
-## Roadmap
-:bangbang: Exclude Object  
-:bangbang: Firmware Retraction  
+## Credits and source
 
-Open for feature requests.
-
-## Documentation
-You can find various Guppy Screen documents [here](https://ballaswag.github.io/docs/guppyscreen/configuration/).
-
-## Screenshot
-### Material Theme
-![Material Theme Guppy Screen](https://github.com/ballaswag/guppyscreen/blob/main/screenshots/material/material_screenshot.png)
-
-Earlier development screenshots can be found [here](https://github.com/ballaswag/guppyscreen/blob/main/screenshots)
-
-## Video Demo
-https://www.reddit.com/r/crealityk1/comments/17jp59g/new_touch_ui_for_the_k1/
-
-## Support Guppy Screen
-You can directly support this project by <a href='https://ko-fi.com/ballaswag' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi3.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
-or
-[![](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=%23fe8e86)](https://github.com/sponsors/ballaswag)
-
-## Credits
-[Material Design Icons](https://pictogrammers.com/library/mdi/)  
-[Z-Bolt Icons](https://github.com/Z-Bolt/OctoScreen)  
-[Moonraker](https://github.com/Arksine/moonraker)  
-[KlipperScreen](https://github.com/KlipperScreen/KlipperScreen)  
-[Fluidd](https://github.com/fluidd-core/fluidd)  
-[Klippain-shaketune](https://github.com/Frix-x/klippain-shaketune)  
+GuppyScreen retains its [GPLv3 license](LICENSE) and [upstream documentation](UPSTREAM.md). The Z-Bolt SVG subset in [ks/icons](ks/icons) comes from [KlipperScreen](https://github.com/KlipperScreen/KlipperScreen/tree/762eadb58ccbc84330b53e70b1a5e8b7b2cc4d9a/styles/z-bolt), with its [AGPLv3 license](ks/icons/LICENSE). The generator converts SVGs into LVGL alpha masks. To regenerate the checked-in header install CairoSVG and Pillow and run `python3 ks/generate_icons.py`. The complete corresponding source is in this repository, including the original vector files. See the [Pico notices](ffcp2/pico/THIRD-PARTY.txt) for SDK components.

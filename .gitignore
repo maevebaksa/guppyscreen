@@ -4,3 +4,10 @@ build/
 *.o
 *.a
 /.idea
+
+# Python caches and local printer settings
+__pycache__/
+*.pyc
+/guppyconfig.json
+.ffcp2-touch.json
+/.venv-test/

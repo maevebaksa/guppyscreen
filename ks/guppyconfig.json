@@ -1,0 +1,23 @@
+{
+  "log_path": "./guppyscreen.log",
+  "thumbnail_path": "./thumbnails",
+  "wpa_supplicant": "/var/run/wpa_supplicant",
+  "theme": "klipperscreen",
+  "prompt_emergency_stop": true,
+  "default_printer": "Creator Pro 2",
+  "printers": {
+    "Creator Pro 2": {
+      "moonraker_host": "127.0.0.1",
+      "moonraker_port": 7125,
+      "moonraker_api_key": false,
+      "log_level": "info",
+      "monitored_sensors": [
+        {"id":"extruder", "display_name":"Extruder 0", "controllable":true, "color":"red"},
+        {"id":"extruder1", "display_name":"Extruder 1", "controllable":true, "color":"purple"},
+        {"id":"heater_bed", "display_name":"Bed", "controllable":true, "color":"blue"}
+      ],
+      "fans": [],
+      "default_macros": {"cooldown":"TURN_OFF_HEATERS"}
+    }
+  }
+}

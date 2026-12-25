@@ -33,6 +33,8 @@ Selector::Selector(lv_obj_t *parent,
   
   lv_btnmatrix_set_map(btnm, &map[0]);
   lv_obj_set_style_pad_all(btnm, 4, LV_PART_MAIN);
+  lv_obj_set_style_bg_color(btnm, lv_color_hex(0x13181c), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(btnm, lv_color_hex(0x324a5e), LV_PART_ITEMS | LV_STATE_CHECKED);
 
   lv_obj_set_style_outline_width(btnm, 0, LV_PART_ITEMS | LV_STATE_FOCUS_KEY);
     

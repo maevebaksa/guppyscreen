@@ -88,7 +88,8 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
   
   lv_obj_set_grid_dsc_array(panel_cont, grid_main_col_dsc, grid_main_row_dsc);
   lv_obj_add_flag(extruder_temp.get_sensor(), LV_OBJ_FLAG_FLOATING);
-  lv_obj_align(extruder_temp.get_sensor(), LV_ALIGN_TOP_LEFT, 50, 0);
+  lv_obj_set_size(extruder_temp.get_sensor(), LV_PCT(48), LV_PCT(14));
+  lv_obj_align(extruder_temp.get_sensor(), LV_ALIGN_TOP_MID, 0, 0);
 
   // lv_obj_set_size(extruder_temp.get_sensor(), 350, 60);
   // col 0
@@ -137,13 +138,24 @@ void ExtruderPanel::enable_spoolman() {
 
 void ExtruderPanel::consume(json& j) {
   std::lock_guard<std::mutex> lock(lv_lock);
-  auto target_value = j["/params/0/extruder/target"_json_pointer];
+  auto &tool = j["/params/0/toolhead/extruder"_json_pointer];
+  if (tool.is_string()) active_tool = tool.get<std::string>();
+  auto &status = j["/params/0"_json_pointer];
+  if (!status.is_object()) return;
+  for (auto &s : status.items()) {
+    if (s.key().rfind("extruder",0) != 0 || !s.value().is_object()) continue;
+    for (auto key : {"temperature","target"}) {
+      if (s.value().contains(key)) readings[s.key()][key] = s.value()[key];
+    }
+  }
+  extruder_temp.set_name(active_tool.c_str());
+  auto target_value = readings[active_tool]["target"];
   if (!target_value.is_null()) {
     int target = target_value.template get<int>();
     extruder_temp.update_target(target);
   }
   
-  auto temp_value = j["/params/0/extruder/temperature"_json_pointer];
+  auto temp_value = readings[active_tool]["temperature"];
   if (!temp_value.is_null()) {   
     int value = temp_value.template get<int>();
     extruder_temp.update_value(value);

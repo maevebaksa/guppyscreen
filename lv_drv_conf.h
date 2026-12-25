@@ -585,7 +585,10 @@
 #endif
 
 #if USE_SDL || USE_SDL_GPU
-    #ifdef GUPPY_SMALL_SCREEN
+    #if defined(GUPPY_FFCP2)
+      #  define SDL_HOR_RES     480
+      #  define SDL_VER_RES     320
+    #elif defined(GUPPY_SMALL_SCREEN)
       #  define SDL_HOR_RES     480
       #  define SDL_VER_RES     272
     #else

@@ -13,6 +13,7 @@ class Numpad {
   void handle_input(lv_event_t *event);
   /* void handle_defocused(lv_event_t *event); */
   void foreground_reset();
+  void hide() { lv_obj_add_flag(edit_cont, LV_OBJ_FLAG_HIDDEN); }
 
   static void _handle_input(lv_event_t *event) {
     Numpad *panel = (Numpad*)event->user_data;
