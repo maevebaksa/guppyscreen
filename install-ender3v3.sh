@@ -9,6 +9,7 @@ d=/usr/data/guppyscreen
 svc=/etc/init.d/S99guppyscreen
 base=/usr/data/maeve-guppy-backups
 fail() { echo "Stopped: $*" >&2; exit 1; }
+extras="update.sh install-ender3v3.sh maeve-checksum .version"
 stage=
 armed=0
 locked=0
@@ -18,6 +19,13 @@ copy_into() {
 restore() {
     copy_into "$1/guppyscreen" "$d/guppyscreen" &&
     copy_into "$1/guppyconfig.json" "$d/guppyconfig.json" || return 1
+    for file in $extras; do
+        if [ -f "$1/$file" ]; then
+            copy_into "$1/$file" "$d/$file" || return 1
+        else
+            rm -f "$d/$file" || return 1
+        fi
+    done
     if [ -f "$1/klipperscreen.json" ]; then
         copy_into "$1/klipperscreen.json" "$d/themes/klipperscreen.json"
     else
@@ -70,17 +78,25 @@ if [ "$mode" = install ]; then
     echo "Fetching Maeve's full-size MIPS build..."
     expected=${2:-}
     if [ -z "$expected" ]; then
-        wget -O "$stage/checksum" "$url/guppyscreen.sha256" || fail "Ender build checksum unavailable"
-        read -r expected rest < "$stage/checksum"
+        [ -x "$d/maeve-checksum" ] || fail "First install needs the pinned SHA-256 from the Ender bundle."
+        expected=$("$d/maeve-checksum") || fail "Could not verify the fork manifest. Check network and printer clock."
     fi
     case "$expected" in *[!0-9a-f]*|'') fail "Invalid SHA-256";; esac
     [ "${#expected}" -eq 64 ] || fail "Invalid SHA-256 length"
+    if [ -f "$d/.version" ] && [ "$(jq -r '.maeve_bundle // empty' "$d/.version" 2>/dev/null || true)" = "$expected" ] && [ -x "$d/maeve-checksum" ]; then
+        echo "Already current"
+        exit 0
+    fi
+    if [ -n "${3:-}" ]; then
+        case "$3" in *[!a-f0-9]*) fail "Invalid bundle revision";; esac
+        url="https://raw.githubusercontent.com/maevebaksa/guppyscreen/$3"
+    fi
     wget -O "$pkg" "$url/guppyscreen.tar.gz" || fail "Ender build unavailable"
     actual=$(sha256sum "$pkg")
     [ "${actual%% *}" = "$expected" ] || fail "Archive checksum mismatch. Existing installation untouched."
     # Extract only the executable, theme and metadata. Never run bundled installers.
     mkdir -p "$stage/guppyscreen/themes"
-    for part in guppyscreen themes/klipperscreen.json .version; do
+    for part in guppyscreen themes/klipperscreen.json $extras; do
         tar -xzOf "$pkg" "./guppyscreen/$part" > "$stage/guppyscreen/$part"
         [ -s "$stage/guppyscreen/$part" ] || fail "Missing $part in fork release"
     done
@@ -92,7 +108,9 @@ if [ "$mode" = install ]; then
     cat "$src/.version"
     jq '.theme="klipperscreen"' "$d/guppyconfig.json" > "$src/guppyconfig.json"
     cp "$src/themes/klipperscreen.json" "$src/klipperscreen.json"
-    chmod 755 "$src/guppyscreen"
+    chmod 755 "$src/guppyscreen" "$src/update.sh" "$src/install-ender3v3.sh" "$src/maeve-checksum"
+    jq --arg hash "$expected" '.maeve_bundle=$hash' "$src/.version" > "$src/meta"
+    mv "$src/meta" "$src/.version"
 else
     [ -s "$base/latest" ] || fail "No previous installation saved"
     name=$(cat "$base/latest")
@@ -104,6 +122,9 @@ backup="$base/$(date +%Y%m%d-%H%M%S)-$$"
 mkdir "$backup"
 cp -p "$d/guppyscreen" "$d/guppyconfig.json" "$backup/"
 if [ -f "$d/themes/klipperscreen.json" ]; then cp -p "$d/themes/klipperscreen.json" "$backup/"; fi
+for file in $extras; do
+    if [ -f "$d/$file" ]; then cp -p "$d/$file" "$backup/"; fi
+done
 echo "Backup: $backup"
 mkdir -p "$d/themes"
 idle
