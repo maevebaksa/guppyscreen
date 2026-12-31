@@ -17,7 +17,7 @@ class MiniPrintStatus {
   lv_obj_t *get_container();
 
   void update_eta(std::string &eta_str);
-  void update_status(std::string &status_str);
+  void update_status(const std::string &status_str);
   void update_progress(int p);
   void update_img(const std::string &img_path, size_t twidth);
   void reset();

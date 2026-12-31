@@ -81,7 +81,7 @@ void MiniPrintStatus::update_eta(std::string &eta_str) {
   lv_label_set_text(status_label, fmt::format("{}  {}", status, eta).c_str());
 }
 
-void MiniPrintStatus::update_status(std::string &status_str) {
+void MiniPrintStatus::update_status(const std::string &status_str) {
   status = status_str;
   lv_label_set_text(status_label, fmt::format("{}  {}", status, eta).c_str());
 }
