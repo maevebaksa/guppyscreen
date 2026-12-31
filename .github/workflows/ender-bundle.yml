@@ -48,6 +48,7 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=mipsle GOMIPS=softfloat go build -trimpath -ldflags="-s -w" -o unpack/guppyscreen/maeve-checksum ender/checksum.go
           file unpack/guppyscreen/maeve-checksum | grep MIPS
           tar czf bundle/guppyscreen.tar.gz -C unpack .
+          sh ender/test-install.sh bundle/guppyscreen.tar.gz
           cp install-ender3v3.sh bundle/
           cd bundle
           tar -xOf guppyscreen.tar.gz ./guppyscreen/.version | jq -e '.asset_name=="guppyscreen.tar.gz"'

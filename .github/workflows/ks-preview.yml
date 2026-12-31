@@ -20,6 +20,8 @@ jobs:
           GUPPY_FFCP2= JOBS=3 bash ks/build.sh
       - run: |
           python3 ks/test/run.py preview/home.png
+          python3 ks/test/run.py preview/temperature.png 710,103
+          python3 ks/test/run.py preview/keypad.png 710,103 530,103
           python3 ks/test/run.py preview/move.png 530,103
           python3 ks/test/run.py preview/extrude.png 530,248
           python3 ks/test/run.py preview/settings.png 710,250 710,390

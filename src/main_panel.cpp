@@ -399,19 +399,15 @@ void MainPanel::create_main(lv_obj_t *parent) {
   tile(more, Settings, &ks::settings, "Settings", 1, 2);
   lv_obj_add_flag(more, LV_OBJ_FLAG_HIDDEN);
   temperature = group();
-  auto *hint = lv_label_create(temperature);
-  lv_obj_set_grid_cell(hint, LV_GRID_ALIGN_STRETCH, 0, 2, LV_GRID_ALIGN_CENTER, 0, 1);
-  lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_text(hint, "Tap a heater on the left\nto set its target.");
-  tile(temperature, Cooldown, &ks::cool_down, "Cooldown", 0, 1, 2);
-  tile(temperature, Back, &ks::back, "Back", 0, 2, 2);
   lv_obj_add_flag(temperature, LV_OBJ_FLAG_HIDDEN);
 }
 
 void MainPanel::create_sensors(json &temp_sensors) {
   std::lock_guard<std::mutex> lock(lv_lock);
   numpad.hide();
+  lv_obj_clean(temperature);
   sensors.clear();
+  int heater_index = 0;
   for (auto &sensor : temp_sensors.items()) {
     std::string key = sensor.key();
     bool controllable = sensor.value()["controllable"].template get<bool>();
@@ -428,8 +424,38 @@ void MainPanel::create_sensors(json &temp_sensors) {
 
     sensors.insert({key, std::make_shared<SensorContainer>(ws, temp_cont, sensor_img, 256,
 			   display_name.c_str(), color_code, controllable, false, numpad, key,
-        		   temp_chart, temp_series)});
+                     temp_chart, temp_series)});
+    // The left sensor list remains scrollable for printers with additional heaters.
+    if (controllable && heater_index < 4) {
+      int index = heater_index++;
+      auto *box = lv_obj_create(temperature);
+      flat(box);
+      lv_obj_set_grid_cell(box, LV_GRID_ALIGN_STRETCH, index%2, 1, LV_GRID_ALIGN_STRETCH, index/2, 1);
+      lv_obj_set_style_border_side(box, LV_BORDER_SIDE_BOTTOM, 0);
+      lv_obj_set_style_border_width(box, 4, 0);
+      lv_obj_set_style_border_color(box, color_code, 0);
+      lv_obj_set_style_bg_color(box, lv_color_hex(0x324a5e), LV_STATE_PRESSED);
+      auto *icon = lv_img_create(box);
+      lv_img_set_src(icon, sensor_img);
+      lv_obj_set_style_img_recolor(icon, lv_color_white(), 0);
+      lv_obj_set_style_img_recolor_opa(icon, LV_OPA_COVER, 0);
+      lv_img_set_zoom(icon, 430);
+      lv_obj_align(icon, LV_ALIGN_CENTER, 0, -lv_disp_get_ver_res(nullptr)/35);
+      auto *name = lv_label_create(box);
+      lv_obj_set_width(name, LV_PCT(98));
+      lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
+      lv_obj_set_style_text_align(name, LV_TEXT_ALIGN_CENTER, 0);
+      lv_label_set_text(name, display_name.c_str());
+      lv_obj_align(name, LV_ALIGN_CENTER, 0, lv_disp_get_ver_res(nullptr)/17);
+      lv_obj_add_event_cb(box, [](lv_event_t *event) {
+        auto *sensor = static_cast<SensorContainer*>(event->user_data);
+        lv_event_send(sensor->get_sensor(), LV_EVENT_CLICKED, nullptr);
+      }, LV_EVENT_CLICKED, sensors.at(key).get());
+    }
   }
+  int row = heater_index > 2 ? 2 : 1;
+  tile(temperature, Cooldown, &ks::cool_down, "Cooldown", 0, row, row == 2 ? 1 : 2);
+  tile(temperature, Back, &ks::back, "Back", row == 2 ? 1 : 0, 2, row == 2 ? 1 : 2);
 }
 
 void MainPanel::create_fans(json &fans) {

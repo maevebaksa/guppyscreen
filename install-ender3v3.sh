@@ -83,6 +83,10 @@ if [ "$mode" = install ]; then
     fi
     case "$expected" in *[!0-9a-f]*|'') fail "Invalid SHA-256";; esac
     [ "${#expected}" -eq 64 ] || fail "Invalid SHA-256 length"
+    if [ -f "$d/.version" ] && [ "$(jq -r '.maeve_bundle // empty' "$d/.version" 2>/dev/null || true)" = "$expected" ] && [ -x "$d/maeve-checksum" ]; then
+        echo "Already current"
+        exit 0
+    fi
     if [ -n "${3:-}" ]; then
         case "$3" in *[!a-f0-9]*) fail "Invalid bundle revision";; esac
         url="https://raw.githubusercontent.com/maevebaksa/guppyscreen/$3"
@@ -105,10 +109,6 @@ if [ "$mode" = install ]; then
     jq '.theme="klipperscreen"' "$d/guppyconfig.json" > "$src/guppyconfig.json"
     cp "$src/themes/klipperscreen.json" "$src/klipperscreen.json"
     chmod 755 "$src/guppyscreen" "$src/update.sh" "$src/install-ender3v3.sh" "$src/maeve-checksum"
-    if [ -f "$d/.version" ] && [ "$(jq -r '.maeve_bundle // empty' "$d/.version" 2>/dev/null || true)" = "$expected" ] && [ -x "$d/maeve-checksum" ]; then
-        echo "Already current"
-        exit 0
-    fi
     jq --arg hash "$expected" '.maeve_bundle=$hash' "$src/.version" > "$src/meta"
     mv "$src/meta" "$src/.version"
 else
