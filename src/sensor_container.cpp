@@ -43,7 +43,7 @@ SensorContainer::SensorContainer(KWebSocketClient &c,
     lv_img_set_src(sensor_img, img);
     lv_img_set_size_mode(sensor_img, LV_IMG_SIZE_MODE_REAL);
     lv_obj_set_style_img_recolor(sensor_img, lv_color_white(), 0);
-    if (chart != nullptr) lv_obj_set_style_img_recolor_opa(sensor_img, LV_OPA_COVER, 0);
+    if (chart != nullptr || (img && static_cast<const lv_img_dsc_t*>(img)->header.cf == LV_IMG_CF_ALPHA_8BIT)) lv_obj_set_style_img_recolor_opa(sensor_img, LV_OPA_COVER, 0);
     lv_obj_align(sensor_img, LV_ALIGN_LEFT_MID, 3, 0);
     lv_label_set_text(sensor_label, text);
     lv_obj_set_width(sensor_label, LV_PCT(45));

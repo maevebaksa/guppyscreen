@@ -26,7 +26,7 @@ jobs:
           python3 ks/test/run.py preview/extrude.png 530,248
           python3 ks/test/run.py preview/settings.png 710,250 710,390
           python3 ks/test/run.py preview/print.png 610,395
-          python3 ks/test/run.py preview/status.png --printing
+          python3 ks/test/run.py preview/status.png 150,15 --printing
       - name: Publish only the offline simulator PNGs
         if: github.ref == 'refs/heads/main' && github.repository == 'maevebaksa/guppyscreen'
         run: |

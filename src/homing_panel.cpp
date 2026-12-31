@@ -1,3 +1,4 @@
+#include "panel_icons.h"
 #include "homing_panel.h"
 #include "state.h"
 #include "spdlog/spdlog.h"
@@ -37,7 +38,7 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   , motoroff_btn(homing_cont, &motor_off_img, "Motor Off", &HomingPanel::_handle_callback, this)
   , back_btn(homing_cont, &back, "Back", &HomingPanel::_handle_callback, this)
   , distance_selector(homing_cont, "Move Distance (mm)",
-		     {".1", ".5", "1", "5", "10", "25", "50", ""}, 2, 96, 12, &HomingPanel::_handle_selector_cb, this)
+		     {"0.1", "0.5", "1", "5", "10", "25", "50", ""}, 2, 76, 12, &HomingPanel::_handle_selector_cb, this)
 {
   lv_obj_clear_flag(homing_cont, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_height(homing_cont, lv_pct(100));
@@ -135,8 +136,8 @@ void HomingPanel::foreground() {
     }
 
     //Set the Z axis buttons
-    z_up_btn.set_image(&z_farther);
-    z_down_btn.set_image(&z_closer);
+    z_up_btn.set_image(&panel_icons::z_farther);
+    z_down_btn.set_image(&panel_icons::z_closer);
 
     if (homed_axes.find("z") != std::string::npos) {
       z_up_btn.enable();
@@ -153,12 +154,12 @@ void HomingPanel::foreground() {
   bool inverted = !v.is_null() && v.template get<bool>();
   if (inverted) {
     // UP arrow
-    z_up_btn.set_image(&z_farther);
-    z_down_btn.set_image(&z_closer);
+    z_up_btn.set_image(&panel_icons::z_farther);
+    z_down_btn.set_image(&panel_icons::z_closer);
   } else {
     // DOWN arrow
-    z_up_btn.set_image(&z_closer);
-    z_down_btn.set_image(&z_farther);
+    z_up_btn.set_image(&panel_icons::z_closer);
+    z_down_btn.set_image(&panel_icons::z_farther);
   }
 
   lv_obj_move_foreground(homing_cont);

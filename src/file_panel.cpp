@@ -23,19 +23,21 @@ FilePanel::FilePanel(lv_obj_t *parent)
   lv_obj_set_size(file_cont, LV_PCT(100), LV_PCT(100));
   lv_obj_clear_flag(file_cont, LV_OBJ_FLAG_SCROLLABLE);  
   lv_obj_align(file_cont, LV_ALIGN_CENTER, 0, 0);
+  lv_label_set_text(fname_label, "Select a file");
+  lv_label_set_text(detail_label, "");
   lv_obj_set_width(fname_label, LV_PCT(90));
   lv_label_set_long_mode(fname_label, LV_LABEL_LONG_SCROLL);
   lv_obj_set_style_text_align(fname_label, LV_TEXT_ALIGN_CENTER, 0);
   
 
-  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(3), LV_GRID_FR(2), LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(6), LV_GRID_FR(1), LV_GRID_FR(4), LV_GRID_TEMPLATE_LAST};
   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
 
   lv_obj_set_grid_dsc_array(file_cont, grid_main_col_dsc, grid_main_row_dsc);
 
   lv_obj_set_grid_cell(thumbnail, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
-  lv_obj_set_grid_cell(fname_label, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_START, 1, 1);
-  lv_obj_set_grid_cell(detail_label, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 1, 1);
+  lv_obj_set_grid_cell(fname_label, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 1, 1);
+  lv_obj_set_grid_cell(detail_label, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 2, 1);
 }
 
 FilePanel::~FilePanel() {
@@ -70,13 +72,14 @@ void FilePanel::refresh_view(json &j, const std::string &gcode_path) {
 				   KUtils::bytes_to_mb(j["result"]["size"].template get<size_t>()),
 				   time_stream.str());
 
-  auto width_scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
+  lv_label_set_text(detail_label, detail.c_str());
+  auto width_scale = (double)lv_disp_get_hor_res(NULL) / 800.0;
   auto thumb_detail = KUtils::get_thumbnail(gcode_path, j, width_scale);
   std::string fullpath = thumb_detail.first;    
   if (fullpath.length() > 0) {
-    lv_label_set_text(detail_label, detail.c_str());
-    auto screen_width = lv_disp_get_physical_hor_res(NULL);
-    uint32_t normalized_thumb_scale = ((0.29 * (double)screen_width) / (double)thumb_detail.second) * 256;
+
+    auto screen_width = lv_disp_get_hor_res(NULL);
+    uint32_t normalized_thumb_scale = ((0.19 * (double)screen_width) / (double)thumb_detail.second) * 256;
     lv_img_set_src(thumbnail, ("A:" + fullpath).c_str());
     lv_img_set_zoom(thumbnail, normalized_thumb_scale);
   } else {

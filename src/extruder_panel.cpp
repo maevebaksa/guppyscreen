@@ -1,3 +1,4 @@
+#include "ks_icons.h"
 #include "extruder_panel.h"
 #include "state.h"
 #include "config.h"
@@ -22,7 +23,7 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
   , ws(websocket_client)
   , panel_cont(lv_obj_create(lv_scr_act()))
   , spoolman_panel(sm)
-  , extruder_temp(ws, panel_cont, &extruder, 150,
+  , extruder_temp(ws, panel_cont, &ks::extruder, 256,
 	  "Extruder", lv_palette_main(LV_PALETTE_RED), false, true, numpad, "extruder", NULL, NULL)
   , temp_selector(panel_cont, "Extruder Temperature (C)",
 		  {"180", "190", "200", "210", "220", "230", "240", ""}, 6, &ExtruderPanel::_handle_callback, this)

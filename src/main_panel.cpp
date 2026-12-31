@@ -436,10 +436,30 @@ void MainPanel::create_sensors(json &temp_sensors) {
       lv_obj_set_style_border_color(box, color_code, 0);
       lv_obj_set_style_bg_color(box, lv_color_hex(0x324a5e), LV_STATE_PRESSED);
       auto *icon = lv_img_create(box);
-      lv_img_set_src(icon, sensor_img);
+      // LVGL 8 cannot zoom alpha-only masks reliably. Expand these small
+      // Z-Bolt masks once at their display size, without a transform.
+      struct HeaterIcon {
+        uint8_t pixels[48*48]{};
+        lv_img_dsc_t image{};
+        explicit HeaterIcon(const lv_img_dsc_t &src) {
+          const unsigned n = src.header.w;
+          if (!n || n>24 || src.header.h!=n || src.data_size<n*n) return;
+          image.header.cf = LV_IMG_CF_ALPHA_8BIT;
+          image.header.w = image.header.h = 2*n;
+          image.data = pixels;
+          image.data_size = 4*n*n;
+          for (unsigned y=0; y<2*n; ++y)
+            for (unsigned x=0; x<2*n; ++x)
+              pixels[y*2*n+x] = src.data[y/2*n+x/2];
+        }
+      };
+      static const HeaterIcon nozzle(ks::extruder), second(ks::extruder_1), bedIcon(ks::bed), generic(ks::heater);
+      const auto &art = key == "extruder" ? nozzle : key == "extruder1" ? second :
+                        key == "heater_bed" ? bedIcon : generic;
+      lv_img_set_src(icon, &art.image);
       lv_obj_set_style_img_recolor(icon, lv_color_white(), 0);
       lv_obj_set_style_img_recolor_opa(icon, LV_OPA_COVER, 0);
-      lv_img_set_zoom(icon, 430);
+      lv_img_set_size_mode(icon, LV_IMG_SIZE_MODE_REAL);
       lv_obj_align(icon, LV_ALIGN_CENTER, 0, -lv_disp_get_ver_res(nullptr)/35);
       auto *name = lv_label_create(box);
       lv_obj_set_width(name, LV_PCT(98));

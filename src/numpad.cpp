@@ -16,7 +16,7 @@ Numpad::Numpad(lv_obj_t *parent)
   lv_obj_clear_flag(edit_cont, LV_OBJ_FLAG_SCROLLABLE);
   
   lv_obj_move_background(edit_cont);
-  lv_obj_set_size(edit_cont, LV_PCT(48), LV_PCT(100));
+  lv_obj_set_size(edit_cont, LV_PCT(50), LV_PCT(100));
 
   lv_obj_set_flex_align(edit_cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_align(edit_cont, LV_ALIGN_RIGHT_MID, 0, 0);
