@@ -36,6 +36,7 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
 		   {"1", "2", "5", "10", "25", "35", "50", ""}, 2, &ExtruderPanel::_handle_callback, this)
   , load_btn(panel_cont, &load_filament_img, "Load", &ExtruderPanel::_handle_callback, this)
   , unload_btn(panel_cont, &unload_filament_img, "Unload", &ExtruderPanel::_handle_callback, this)
+  , pressure_btn(panel_cont, &ks::settings, "Pressure Advance", &ExtruderPanel::_handle_callback, this)
   , cooldown_btn(panel_cont, &cooldown_img, "Cooldown", &ExtruderPanel::_handle_callback, this)
   , spoolman_btn(panel_cont, &spoolman_img, "Spoolman", &ExtruderPanel::_handle_callback, this)
   , extrude_btn(panel_cont, &extrude_img, "Extrude", &ExtruderPanel::_handle_callback, this)
@@ -108,6 +109,8 @@ ExtruderPanel::ExtruderPanel(KWebSocketClient &websocket_client,
   icon(temperature_btn, &ks::heat_up, preset_label);
   lv_label_set_text(preset_label, "Preset 240°C");
   lv_obj_add_event_cb(temperature_btn, &ExtruderPanel::_handle_callback, LV_EVENT_CLICKED, this);
+  cell(pressure_btn.get_container(), 3, 1, 0);
+  stripe(pressure_btn.get_container(),0xb10080);
   cell(cooldown_btn.get_container(), 3, 1, 0);
   stripe(cooldown_btn.get_container(), 0x009384);
   cell(spoolman_btn.get_container(), 1, 1, 0);
@@ -152,11 +155,15 @@ ExtruderPanel::~ExtruderPanel() {
 
 void ExtruderPanel::presets(bool visible) {
   if (visible) {
+    pressure_btn.hide();
+    lv_obj_clear_flag(cooldown_btn.get_container(),LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(length_selector.get_container(), LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(speed_selector.get_container(), LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(temp_selector.get_container(), LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_bg_color(temperature_btn, lv_color_hex(0x324a5e), 0);
   } else {
+    cooldown_btn.hide();
+    lv_obj_clear_flag(pressure_btn.get_container(),LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(temp_selector.get_container(), LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(length_selector.get_container(), LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(speed_selector.get_container(), LV_OBJ_FLAG_HIDDEN);
@@ -280,6 +287,7 @@ void ExtruderPanel::handle_callback(lv_event_t *e) {
       }
     }
 
+    if (btn == pressure_btn.get_container() && open_pressure) open_pressure();
     if (btn == cooldown_btn.get_container()) {
       ws.gcode_script(cooldown_macro);
     }

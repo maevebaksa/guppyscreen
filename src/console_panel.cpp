@@ -24,10 +24,6 @@ ConsolePanel::ConsolePanel(KWebSocketClient &websocket_client, std::mutex &lock,
   lv_obj_set_style_pad_all(console_cont, 0, 0);
   lv_obj_set_style_text_font(console_cont, &dejavusans_mono_14, LV_STATE_DEFAULT);
 
-  auto *heading = lv_label_create(console_cont);
-  lv_label_set_text(heading, "Console");
-  lv_obj_set_style_text_font(heading, &lv_font_montserrat_20, 0);
-  lv_obj_move_to_index(heading, 0);
   lv_obj_set_style_pad_column(top_cont, 0, 0);
   lv_obj_set_flex_grow(top_cont, 1);
   lv_obj_set_style_pad_all(top_cont, 0, 0);

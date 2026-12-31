@@ -116,6 +116,8 @@ class MainPanel : public NotifyConsumer {
   enum Action { Home, Back, Macros, Emergency, Move, Temperature, Extrude, More,
                 Print, Fans, Led, Console, Tune, Settings, Cooldown };
   void navigate(Action action);
+  lv_obj_t *tab_readings[4]{}, *tab_clocks[4]{};
+  void refresh_tab_bar();
   lv_obj_t *tile(lv_obj_t *parent, Action action, const lv_img_dsc_t *icon,
                  const char *text, int col, int row, int span=1);
   void refresh_header();

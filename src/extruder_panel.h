@@ -3,6 +3,7 @@
 
 #include "websocket_client.h"
 #include "notify_consumer.h"
+#include <functional>
 #include "spoolman_panel.h"
 #include "selector.h"
 #include "button_container.h"
@@ -15,6 +16,7 @@ class ExtruderPanel : public NotifyConsumer {
   ExtruderPanel(KWebSocketClient &ws, std::mutex &l, Numpad &np, SpoolmanPanel &sm);
   ~ExtruderPanel();
 
+  std::function<void()> open_pressure;
   void foreground();
   void hide();
   void enable_spoolman();  
@@ -42,6 +44,7 @@ class ExtruderPanel : public NotifyConsumer {
   Selector speed_selector;
   ButtonContainer load_btn;
   ButtonContainer unload_btn;
+  ButtonContainer pressure_btn;
   ButtonContainer cooldown_btn;
   ButtonContainer spoolman_btn;
   ButtonContainer extrude_btn;

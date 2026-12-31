@@ -162,6 +162,30 @@ void MainPanel::create_panel() {
   lv_obj_set_style_pad_all(setting_tab, 0, 0);
 
   create_main(main_tab);
+  const int bar_h=lv_disp_get_ver_res(nullptr)/13;
+  const char *titles[]={"Macros","Console","Tune","Settings"};
+  int i=0;
+  for (auto *tab : {macros_tab,console_tab,printertune_tab,setting_tab}) {
+    lv_obj_set_style_pad_top(tab,bar_h,0);
+    auto *bar=lv_obj_create(tab);
+    lv_obj_add_flag(bar,LV_OBJ_FLAG_FLOATING);
+    lv_obj_clear_flag(bar,LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(bar,LV_PCT(100),bar_h);
+    lv_obj_set_style_pad_all(bar,0,0);
+    lv_obj_align(bar,LV_ALIGN_TOP_LEFT,0,-bar_h);
+    tab_readings[i]=kspage::readout(bar,&ks::extruder,&ks::extruder_1,&ks::bed);
+    lv_obj_align(tab_readings[i],LV_ALIGN_LEFT_MID,6,0);
+    auto *heading=lv_label_create(bar);
+    lv_label_set_text(heading,titles[i]);
+    lv_obj_align(heading,LV_ALIGN_CENTER,lv_disp_get_hor_res(nullptr)/10,0);
+    tab_clocks[i]=lv_label_create(bar);
+    lv_label_set_text(tab_clocks[i],"");
+    lv_obj_align(tab_clocks[i],LV_ALIGN_RIGHT_MID,-6,0);
+    ++i;
+  }
+  extruder_panel.open_pressure = [this]() {
+    print_status_panel.get_finetune_panel().foreground(true);
+  };
   print_status_panel.open_fans = [this]() { fan_panel.foreground(); };
   print_status_panel.open_settings = [this]() {
     while (kspage::back()) {}
@@ -247,6 +271,13 @@ lv_obj_t *MainPanel::tile(lv_obj_t *parent, Action action, const lv_img_dsc_t *i
   return box;
 }
 
+void MainPanel::refresh_tab_bar() {
+  int i=lv_tabview_get_tab_act(tabview);
+  if(i<1 || i>4 || !tab_clocks[i-1]) return;
+  for(int n=0;n<3;++n) kspage::reading(tab_readings[i-1],n,lv_label_get_text(lv_obj_get_child(summary,n*2+1)));
+  lv_label_set_text(tab_clocks[i-1],lv_label_get_text(clock_label));
+}
+
 void MainPanel::navigate(Action action) {
   if (action == Emergency) {
     auto &prompt = Config::get_instance()->get_json("/prompt_emergency_stop");
@@ -283,10 +314,10 @@ void MainPanel::navigate(Action action) {
     case Fans: fan_panel.foreground(); return;
     case Led: led_panel.foreground(); return;
     case Cooldown: ws.gcode_script("TURN_OFF_HEATERS"); return;
-    case Macros: lv_tabview_set_act(tabview, 1, LV_ANIM_OFF); return;
-    case Console: lv_tabview_set_act(tabview, 2, LV_ANIM_OFF); return;
-    case Tune: lv_tabview_set_act(tabview, 3, LV_ANIM_OFF); return;
-    case Settings: lv_tabview_set_act(tabview, 4, LV_ANIM_OFF); return;
+    case Macros: lv_tabview_set_act(tabview, 1, LV_ANIM_OFF); refresh_tab_bar(); return;
+    case Console: lv_tabview_set_act(tabview, 2, LV_ANIM_OFF); refresh_tab_bar(); return;
+    case Tune: lv_tabview_set_act(tabview, 3, LV_ANIM_OFF); refresh_tab_bar(); return;
+    case Settings: lv_tabview_set_act(tabview, 4, LV_ANIM_OFF); refresh_tab_bar(); return;
     case Back: if (lv_tabview_get_tab_act(tabview)) {
       lv_tabview_set_act(tabview, 0, LV_ANIM_OFF); return;
     } break;
@@ -352,6 +383,7 @@ void MainPanel::create_main(lv_obj_t *parent) {
     auto *label = panel->clock_label;
     if (std::string(value) != lv_label_get_text(label)) lv_label_set_text(label, value);
     kspage::tick();
+    panel->refresh_tab_bar();
     for (const auto &entry : panel->sensors) {
       const int v = entry.second->reading();
       if (v != -999) entry.second->update_series(v);

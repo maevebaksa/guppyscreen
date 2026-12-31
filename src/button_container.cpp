@@ -45,7 +45,7 @@ const lv_img_dsc_t *action_icon(const char *text) {
     {"Z+", &panel_icons::z_closer}, {"Z-", &panel_icons::z_farther},
     {"Motor Off", &panel_icons::motor_off}, {"Back", &ks::back},
     {"Stop", &ks::emergency}, {"Cooldown", &ks::cool_down},
-    {"Settings", &ks::settings}, {"Print", &ks::printer},
+    {"Pressure Advance", &ks::settings}, {"Settings", &ks::settings}, {"Print", &ks::printer},
     {"Printers", &ks::printer}, {"Fine Tune", &ks::fine_tune},
     {"Load", &panel_icons::filament}, {"Unload", &panel_icons::retract},
     {"Extrude", &ks::extrude}, {"Retract", &panel_icons::retract},

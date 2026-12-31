@@ -52,7 +52,7 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
   wifi_btn.disable();
 #endif
 
-  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(2), LV_GRID_FR(5), LV_GRID_FR(5), LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(5), LV_GRID_FR(5), LV_GRID_TEMPLATE_LAST};
   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
       LV_GRID_TEMPLATE_LAST};
 
@@ -60,13 +60,10 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
 
   lv_obj_set_style_pad_all(cont, 6, 0);
   lv_obj_set_style_pad_gap(cont, 6, 0);
-  auto *heading = lv_label_create(cont);
-  lv_label_set_text(heading, "Settings");
-  lv_obj_set_grid_cell(heading, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
   auto *status = lv_label_create(cont);
-  lv_obj_set_grid_cell(status, LV_GRID_ALIGN_END, 1, 3, LV_GRID_ALIGN_CENTER, 0, 1);
+  lv_obj_set_grid_cell(status, LV_GRID_ALIGN_CENTER, 0, 4, LV_GRID_ALIGN_CENTER, 0, 1);
   lv_obj_set_style_text_color(status, lv_color_hex(0xbacbd7), 0);
-  lv_label_set_text(status, "Maeve / GuppyScreen");
+  lv_label_set_text(status, "");
 #if !defined(OS_ANDROID) && !defined(SIMULATOR)
   auto *timer = lv_timer_create([](lv_timer_t *t) {
     auto *label = static_cast<lv_obj_t*>(t->user_data);

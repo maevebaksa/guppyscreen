@@ -24,6 +24,8 @@ jobs:
           python3 ks/test/run.py preview/keypad.png 710,103 530,103
           python3 ks/test/run.py preview/move.png 530,103
           python3 ks/test/run.py preview/extrude.png 530,248
+          python3 ks/test/run.py preview/pressure.png 530,248 710,102
+          python3 ks/test/run.py preview/pressure-back.png 530,248 710,102 40,60
           python3 ks/test/run.py preview/extrude-presets.png 530,248 530,102
           python3 ks/test/run.py preview/extrude-selected.png 530,248 530,102 440,425 211,425 520,425 170,260 710,260 | tee /tmp/extrude-test
           grep -F 'M109 S210\nM83\nG1 E15 F120' /tmp/extrude-test
@@ -61,6 +63,7 @@ jobs:
           from PIL import Image
           def body(name):
               return Image.open('preview/' + name + '.png').crop((0,40,800,480)).tobytes()
+          assert body('pressure-back') == body('extrude') != body('pressure')
           assert len({body('job-' + name) for name in ['motion','flow','time','back']}) == 4
           assert body('job-back') == body('status')
           assert body('job-tune') != body('status') != body('job-settings')

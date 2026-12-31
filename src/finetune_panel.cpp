@@ -55,7 +55,7 @@ FineTunePanel::FineTunePanel(KWebSocketClient &websocket_client, std::mutex &l)
   lv_obj_set_style_pad_all(panel_cont, 4, 0);
   lv_obj_set_style_pad_gap(panel_cont, 4, 0);
   static lv_coord_t rows[] = {LV_GRID_FR(2),LV_GRID_FR(3),LV_GRID_FR(3),LV_GRID_FR(2),LV_GRID_TEMPLATE_LAST};
-  static lv_coord_t cols[] = {LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t cols[] = {LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_TEMPLATE_LAST};
   lv_obj_set_grid_dsc_array(panel_cont,cols,rows);
   lv_obj_add_flag(values_cont,LV_OBJ_FLAG_HIDDEN);
   back_btn.hide();
@@ -78,9 +78,8 @@ FineTunePanel::FineTunePanel(KWebSocketClient &websocket_client, std::mutex &l)
   column(0,0xed6500,zreset_btn,z_offset,zup_btn,zdown_btn,zoffset_selector);
   column(1,0x009384,speed_reset_btn,speed_factor,speed_up_btn,speed_down_btn,multipler_selector);
   column(2,0xa7e100,flow_reset_btn,flow_factor,flow_up_btn,flow_down_btn,flow_selector);
-  column(3,0xb10080,pareset_btn,pa,paup_btn,padown_btn,advance_selector);
-  zup_btn.set_image(&panel_icons::z_farther);
-  zdown_btn.set_image(&panel_icons::z_closer);
+  column(1,0xb10080,pareset_btn,pa,paup_btn,padown_btn,advance_selector);
+
   ws.register_notify_update(this);
 }
 
@@ -92,11 +91,23 @@ FineTunePanel::~FineTunePanel() {
   ws.unregister_notify_update(this);
 }
 
-void FineTunePanel::foreground() {
+void FineTunePanel::foreground(bool pressure_only) {
+  auto visible=[](lv_obj_t *obj,bool show){
+    if(show) lv_obj_clear_flag(obj,LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(obj,LV_OBJ_FLAG_HIDDEN);
+  };
+  for(auto *b : {&zreset_btn,&zup_btn,&zdown_btn,&speed_reset_btn,&speed_up_btn,&speed_down_btn,
+                 &flow_reset_btn,&flow_up_btn,&flow_down_btn})
+    visible(b->get_container(),!pressure_only);
+  for(auto *s : {&zoffset_selector,&multipler_selector,&flow_selector})
+    visible(s->get_container(),!pressure_only);
+  for(auto *b : {&pareset_btn,&paup_btn,&padown_btn})
+    visible(b->get_container(),pressure_only);
+  visible(advance_selector.get_container(),pressure_only);
   auto v = State::get_instance()->get_data(
 		"/printer_state/gcode_move/homing_origin/2"_json_pointer);
   if (!v.is_null()) {
-    z_offset.update_label(fmt::format("{:.5} mm", v.template get<double>()).c_str());
+    z_offset.update_label(fmt::format("{:.3f} mm", v.template get<double>()).c_str());
   }
 
   v = State::get_instance()->get_data(
@@ -124,22 +135,22 @@ void FineTunePanel::foreground() {
   bool inverted = !v.is_null() && v.template get<bool>();
   if (inverted) {
     // UP arrow
-    zup_btn.set_image(&z_farther);
-    zdown_btn.set_image(&z_closer);
+    zup_btn.set_image(&panel_icons::z_farther);
+    zdown_btn.set_image(&panel_icons::z_closer);
   } else {
     // DOWN arrow
-    zup_btn.set_image(&z_closer);
-    zdown_btn.set_image(&z_farther);
+    zup_btn.set_image(&panel_icons::z_closer);
+    zdown_btn.set_image(&panel_icons::z_farther);
   }
   
-  kspage::open(panel_cont, back_btn.get_container(), "Fine Tuning");
+  kspage::open(panel_cont, back_btn.get_container(), pressure_only?"Pressure Advance":"Fine Tuning");
 }
 
 void FineTunePanel::consume(json &j) {
   std::lock_guard<std::mutex> lock(lv_lock);
   auto v = j["/params/0/gcode_move/homing_origin/2"_json_pointer];
   if (!v.is_null()) {
-    z_offset.update_label(fmt::format("{:.5} mm", v.template get<double>()).c_str());
+    z_offset.update_label(fmt::format("{:.3f} mm", v.template get<double>()).c_str());
   }
 
   v = j["/params/0/extruder/pressure_advance"_json_pointer];
