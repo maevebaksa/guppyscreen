@@ -195,11 +195,11 @@ void ExtruderPanel::consume(json& j) {
   auto &data = readings[active_tool];
   auto &temp = data["temperature"];
   auto &target = data["target"];
-  std::string tool = active_tool == "extruder" ? "T0" : (active_tool.rfind("extruder", 0) == 0 ? "T" + active_tool.substr(8) : active_tool);
+  std::string tool_name = active_tool == "extruder" ? "T0" : (active_tool.rfind("extruder", 0) == 0 ? "T" + active_tool.substr(8) : active_tool);
   std::string value = temp.is_number() ? std::to_string(temp.get<int>()) : "--";
   if (target.is_number() && target.get<int>() > 0)
     value += " / " + std::to_string(target.get<int>());
-  auto label = tool + "  " + value + "°C";
+  auto label = tool_name + "  " + value + "°C";
   if (label != lv_label_get_text(tool_label)) lv_label_set_text(tool_label, label.c_str());
 }
 
