@@ -37,14 +37,14 @@ SpoolmanPanel::SpoolmanPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_align(spool_table, LV_ALIGN_TOP_MID, 0, 5);
 
   lv_table_set_col_cnt(spool_table, 8);
-  auto screen_width = lv_disp_get_hor_res(NULL);
+  auto screen_width = lv_disp_get_hor_res(NULL) * 9 / 10 - 4;
   auto scale = (double)lv_disp_get_hor_res(NULL) / 800.0;
   lv_table_set_col_width(spool_table, 0, 64 * scale); // id
   lv_table_set_col_width(spool_table, 3, 50 * scale); // color
   lv_table_set_col_width(spool_table, 6, 60 * scale); // set active
   lv_table_set_col_width(spool_table, 7, 60 * scale); // archive
 
-  auto remain_width = screen_width - scale * (60 + 50 + 60 + 60);
+  auto remain_width = screen_width - scale * (64 + 50 + 60 + 60);
   double len_field_width = 0.23 * remain_width;
   double material_width = 0.17 * remain_width;
   int name_width = remain_width - (2 * len_field_width) - material_width;

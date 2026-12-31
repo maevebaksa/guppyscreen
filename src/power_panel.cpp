@@ -37,9 +37,11 @@ void PowerPanel::create_device(json &j) {
   lv_obj_t *power_device_toggle;
   auto entry = devices.find(name);
   if (entry == devices.end()) {
+    kspage::clear_empty(cont);
     lv_obj_t *power_device_toggle_cont = lv_obj_create(cont);
     lv_obj_set_size(power_device_toggle_cont, LV_PCT(100), LV_SIZE_CONTENT);
-    lv_obj_set_style_pad_all(power_device_toggle_cont, 0, 0);
+    kspage::rule(power_device_toggle_cont);
+    lv_obj_set_style_pad_all(power_device_toggle_cont, 12, 0);
 
     lv_obj_t *l = lv_label_create(power_device_toggle_cont);
     lv_label_set_text(l, name.c_str());
@@ -105,6 +107,11 @@ void PowerPanel::handle_device_callback(json &j) {
 void PowerPanel::foreground() {
   kspage::open(cont, back_btn.get_container(), "Power Devices");
 
+  if (devices.empty()) {
+    kspage::clear_empty(cont);
+    kspage::empty(cont, "No power devices configured");
+    return;
+  }
   json params;
   for (auto &device : devices) {
     params[device.first] = 0; // value is ignored by moonraker

@@ -60,7 +60,7 @@ void FanPanel::consume(json &j) {
 void FanPanel::create_fans(json &f) {
   std::lock_guard<std::mutex> lock(lv_lock);
   fans.clear();
-
+  kspage::clear_empty(fans_cont);
   for (auto &fan : f.items()) {
     std::string key = fan.key();
     spdlog::trace("create fan {}, {}", f.dump(), fan.value().dump());

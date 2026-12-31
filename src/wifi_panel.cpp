@@ -61,7 +61,7 @@ WifiPanel::WifiPanel(std::mutex &l)
   // lv_obj_remove_style(wifi_table, NULL, LV_PART_ITEMS | LV_STATE_PRESSED);
   lv_obj_add_flag(wifi_table, LV_OBJ_FLAG_HIDDEN);
 
-  auto screen_width = lv_disp_get_hor_res(NULL) / 2 - 100;
+  auto screen_width = lv_disp_get_hor_res(NULL) * 45 / 100 - 112;
   
   lv_table_set_col_width(wifi_table, 0, screen_width);
   lv_table_set_col_width(wifi_table, 1, 100);

@@ -81,6 +81,7 @@ SliderContainer::SliderContainer(lv_obj_t *parent,
   lv_obj_set_size(cont, lv_pct(100), LV_SIZE_CONTENT);
   lv_obj_align(cont, LV_ALIGN_CENTER, 0, 0);
 
+  lv_label_set_text(slider_value, "--");
   lv_label_set_text(label, label_text);
   lv_obj_set_width(label, LV_PCT(100));  
 

@@ -9,6 +9,7 @@ const lv_img_dsc_t *action_icon(const char *text) {
   static const struct { const char *name; const lv_img_dsc_t *icon; } icons[] = {
     {"Calibrate", &panel_icons::bed_mesh},
     {"Heightmap", &panel_icons::bed_mesh},
+    {"Save", &panel_icons::load},
     {"Save Profile", &panel_icons::load},
     {"Clear Profile", &panel_icons::cancel},
     {"Reset", &panel_icons::refresh},
@@ -32,7 +33,7 @@ const lv_img_dsc_t *action_icon(const char *text) {
     {"TMC Autotune", &ks::fine_tune},
     {"Belts/Shake", &ks::move},
     {"Shake Belts", &ks::move},
-    {"Excitate", &ks::move},
+    {"Excite", &ks::move},
     {"Power Devices", &ks::light},
     {"Home All", &panel_icons::home}, {"Home XY", &panel_icons::home},
     {"Y+", &panel_icons::arrow_up}, {"Y-", &panel_icons::arrow_down},

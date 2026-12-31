@@ -31,7 +31,7 @@ BeltsCalibrationPanel::BeltsCalibrationPanel(KWebSocketClient &c, std::mutex &l)
   , excite_dd(lv_dropdown_create(excite_control))
   , button_cont(lv_obj_create(cont))
   , calibrate_btn(button_cont, &resume, "Shake Belts", &BeltsCalibrationPanel::_handle_callback, this)
-  , excite_btn(button_cont, &inputshaper_img, "Excitate", &BeltsCalibrationPanel::_handle_callback, this)
+  , excite_btn(button_cont, &inputshaper_img, "Excite", &BeltsCalibrationPanel::_handle_callback, this)
   , emergency_btn(button_cont, &emergency, "Stop", &BeltsCalibrationPanel::_handle_callback, this,
 		  "Do you want to emergency stop?",
 		  [&c]() {
@@ -87,6 +87,11 @@ BeltsCalibrationPanel::BeltsCalibrationPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_flex_flow(button_cont, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(button_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
   lv_obj_set_size(button_cont, LV_PCT(100), LV_SIZE_CONTENT);
+  lv_obj_set_style_pad_all(button_cont, 3, 0);
+  for (auto *action : {&calibrate_btn, &excite_btn, &emergency_btn}) {
+    lv_obj_set_width(action->get_container(), 1);
+    lv_obj_set_flex_grow(action->get_container(), 1);
+  }
 
   static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(4), LV_GRID_FR(1), LV_GRID_FR(2), LV_GRID_TEMPLATE_LAST};
   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};

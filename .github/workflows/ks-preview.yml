@@ -45,6 +45,18 @@ jobs:
           python3 ks/test/run.py preview/paused.png 150,15 --paused --delay 0.35
           python3 ks/test/run.py preview/status-back.png 150,15 205,410 40,60 --printing --delay 0.35
           python3 ks/test/run.py preview/mesh-back.png 710,250 530,390 165,170 40,60 --delay 0.35
+          python3 ks/test/run.py preview/shaper.png 710,250 530,390 530,165 --delay 0.35
+          python3 ks/test/run.py preview/belts.png 710,250 530,390 710,165 --delay 0.35
+          python3 ks/test/run.py preview/metrics.png 710,250 530,390 530,380 --delay 0.35
+          python3 ks/test/run.py preview/power.png 710,250 530,390 710,380 --delay 0.35
+          python3 ks/test/run.py preview/printers.png 710,250 710,390 710,380 --delay 0.35
+          python3 - <<'PY'
+          from PIL import Image
+          def body(name):
+              return Image.open('preview/' + name + '.png').crop((0,40,800,480)).tobytes()
+          assert body('mesh-back') == body('tune') != body('heightmap')
+          assert body('status-back') == body('status') != body('paused')
+          PY
       - name: Publish only the offline simulator PNGs
         if: github.ref == 'refs/heads/main' && github.repository == 'maevebaksa/guppyscreen'
         run: |

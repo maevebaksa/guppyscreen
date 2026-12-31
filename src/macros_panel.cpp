@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "macros_panel.h"
 #include "state.h"
 #include "utils.h"
@@ -49,6 +50,7 @@ MacrosPanel::~MacrosPanel()
 
 void MacrosPanel::populate() {
   macro_items.clear();
+  kspage::clear_empty(top_cont);
 
   auto &config_json = State::get_instance()
     ->get_data("/printer_state/configfile/config"_json_pointer);
@@ -77,6 +79,7 @@ void MacrosPanel::populate() {
       // i++;
     }
   }
+  if (macro_items.empty()) kspage::empty(top_cont, "No macros configured");
 }
 
 void MacrosPanel::handle_hide_show(lv_event_t *e) {

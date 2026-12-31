@@ -135,7 +135,9 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_size(yspinner, 100, 100);  
 
   // buttons
-  lv_obj_set_size(button_cont, LV_PCT(20), LV_PCT(100));
+  lv_obj_set_style_pad_all(button_cont, 2, 0);
+  for (auto *action : {&calibrate_btn, &save_btn, &emergency_btn})
+    lv_obj_set_width(action->get_container(), LV_PCT(100));
   lv_obj_clear_flag(button_cont, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_flex_flow(button_cont, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(button_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -158,7 +160,7 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_flex_flow(xcontrol, LV_FLEX_FLOW_ROW_WRAP);
   lv_obj_set_flex_align(xcontrol, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_clear_flag(xcontrol, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(xcontrol, LV_PCT(62), LV_SIZE_CONTENT);
+  lv_obj_set_size(xcontrol, LV_PCT(79), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_row(xcontrol, 0, 0);
   lv_obj_set_style_pad_all(xcontrol, 0, 0);
 
@@ -167,10 +169,10 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_add_state(x_switch, LV_STATE_CHECKED);
 
   lv_obj_clear_flag(xslider_cont, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(xslider_cont, LV_PCT(53), LV_SIZE_CONTENT);
+  lv_obj_set_size(xslider_cont, LV_PCT(49), lv_disp_get_ver_res(nullptr)/8);
   lv_obj_set_style_pad_all(xslider_cont, 0, 0);
   
-  lv_obj_center(xslider);
+  lv_obj_align(xslider, LV_ALIGN_CENTER, 0, -10);
   lv_obj_set_width(xslider, LV_PCT(85));
   lv_slider_set_range(xslider, 0, 1400);
 
@@ -178,7 +180,7 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
 		      LV_EVENT_VALUE_CHANGED, this);
   
 
-  lv_obj_align_to(xlabel, xslider, LV_ALIGN_OUT_BOTTOM_MID, 0, 35 * scale);
+  lv_obj_align(xlabel, LV_ALIGN_BOTTOM_MID, 0, 0);
   lv_label_set_text(xlabel, "0 Hz");
   
   lv_dropdown_set_options(xshaper_dd, fmt::format("{}", fmt::join(shapers, "\n")).c_str());
@@ -186,7 +188,7 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_flex_flow(ycontrol, LV_FLEX_FLOW_ROW_WRAP);
   lv_obj_set_flex_align(ycontrol, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_clear_flag(ycontrol, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(ycontrol, LV_PCT(62), LV_SIZE_CONTENT);
+  lv_obj_set_size(ycontrol, LV_PCT(79), LV_SIZE_CONTENT);
   lv_obj_set_style_pad_all(ycontrol, 0, 0);
   lv_obj_set_style_pad_row(ycontrol, 0, 0);
 
@@ -195,17 +197,17 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_add_state(y_switch, LV_STATE_CHECKED);
 
   lv_obj_clear_flag(yslider_cont, LV_OBJ_FLAG_SCROLLABLE);    
-  lv_obj_set_size(yslider_cont, LV_PCT(53), LV_SIZE_CONTENT);
+  lv_obj_set_size(yslider_cont, LV_PCT(49), lv_disp_get_ver_res(nullptr)/8);
   lv_obj_set_style_pad_all(yslider_cont, 0, 0);
   
-  lv_obj_center(yslider);
+  lv_obj_align(yslider, LV_ALIGN_CENTER, 0, -10);
   lv_obj_set_width(yslider, LV_PCT(85));
   lv_slider_set_range(yslider, 0, 1400);
   
   lv_obj_add_event_cb(yslider, &InputShaperPanel::_handle_update_slider,
 		      LV_EVENT_VALUE_CHANGED, this);
   
-  lv_obj_align_to(ylabel, yslider, LV_ALIGN_OUT_BOTTOM_MID, 0, 35 * scale);
+  lv_obj_align(ylabel, LV_ALIGN_BOTTOM_MID, 0, 0);
   lv_label_set_text(ylabel, "0 Hz");
 
   lv_dropdown_set_options(yshaper_dd, fmt::format("{}", fmt::join(shapers, "\n")).c_str());
@@ -232,7 +234,7 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_grid_cell(ycontrol, LV_GRID_ALIGN_START, 1, 2, LV_GRID_ALIGN_START, 2, 1);
 
   // row 1, col 1
-  lv_obj_set_grid_cell(button_cont, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 3);
+  lv_obj_set_grid_cell(button_cont, LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 0, 3);
 
   lv_obj_add_flag(back_btn.get_container(), LV_OBJ_FLAG_FLOATING);  
   lv_obj_align(back_btn.get_container(), LV_ALIGN_BOTTOM_RIGHT, 0, -20);

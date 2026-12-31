@@ -69,10 +69,15 @@ inline void rule(lv_obj_t *obj, uint32_t color = 0x324a5e) {
   lv_obj_set_style_border_width(obj, 1, 0);
   lv_obj_set_style_border_color(obj, lv_color_hex(color), 0);
 }
+inline void clear_empty(lv_obj_t *parent) {
+  auto *last = lv_obj_get_child(parent, -1);
+  if (last && lv_obj_check_type(last, &lv_label_class)) lv_obj_del(last);
+}
 inline void empty(lv_obj_t *parent, const char *message) {
   auto *label = lv_label_create(parent);
   lv_label_set_text(label, message);
   lv_obj_set_style_text_color(label, lv_color_hex(0xbacbd7), 0);
+  lv_obj_add_flag(label, LV_OBJ_FLAG_FLOATING);
   lv_obj_center(label);
 }
 }

@@ -66,6 +66,7 @@ void LedPanel::consume(json &j) {
 void LedPanel::init(json &l) {
   std::lock_guard<std::mutex> lock(lv_lock);
   leds.clear();
+  kspage::clear_empty(leds_cont);
   for (auto &led : l.items()) {
     std::string key = led.key();
     spdlog::trace("create led {}, {}", l.dump(), led.value().dump());
