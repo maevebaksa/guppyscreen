@@ -21,9 +21,12 @@ MacrosPanel::MacrosPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent)
   lv_obj_set_size(top_controls, LV_PCT(100), LV_SIZE_CONTENT);
 
   lv_obj_align(show_hide_switch, LV_ALIGN_RIGHT_MID, 0, 0);
+  auto *title = lv_label_create(top_controls);
+  lv_label_set_text(title, "Macros");
+  lv_obj_align(title, LV_ALIGN_LEFT_MID, 0, 0);
   lv_obj_t *label = lv_label_create(top_controls);
   lv_label_set_text(label, "Show Hidden");
-  lv_obj_align_to(label, show_hide_switch, LV_ALIGN_OUT_LEFT_MID, 0, 0);
+  lv_obj_align_to(label, show_hide_switch, LV_ALIGN_OUT_LEFT_MID, -10, 0);
   lv_obj_add_event_cb(show_hide_switch, &MacrosPanel::_handle_hide_show, LV_EVENT_VALUE_CHANGED, this);
   
   lv_obj_set_flex_grow(top_cont, 1);

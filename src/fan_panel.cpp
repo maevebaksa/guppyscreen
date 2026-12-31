@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "fan_panel.h"
 #include "state.h"
 #include "utils.h"
@@ -20,7 +21,7 @@ FanPanel::FanPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   lv_obj_set_size(fanpanel_cont, LV_PCT(100), LV_PCT(100));
 
   lv_obj_center(fans_cont);
-  lv_obj_set_size(fans_cont, lv_pct(80), lv_pct(100));
+  lv_obj_set_size(fans_cont, lv_pct(100), lv_pct(100));
   lv_obj_set_flex_flow(fans_cont, LV_FLEX_FLOW_COLUMN);
 
   lv_obj_align(back_btn.get_container(), LV_ALIGN_BOTTOM_RIGHT, 0, -20);
@@ -106,13 +107,14 @@ void FanPanel::foreground() {
   }
   
   lv_obj_move_foreground(back_btn.get_container());
-  lv_obj_move_foreground(fanpanel_cont);
+  if (!lv_obj_get_child_cnt(fans_cont)) kspage::empty(fans_cont, "No fans configured");
+  kspage::open(fanpanel_cont, back_btn.get_container(), "Fans");
 }
 
 void FanPanel::handle_callback(lv_event_t *event) {
   lv_obj_t *btn = lv_event_get_current_target(event);
   if (btn == back_btn.get_container()) {
-    lv_obj_move_background(fanpanel_cont);
+    kspage::close(fanpanel_cont);
   }
   else {
     spdlog::debug("Unknown action button pressed");

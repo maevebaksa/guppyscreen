@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "limits_panel.h"
 #include "state.h"
 #include "spdlog/spdlog.h"
@@ -20,7 +21,7 @@ LimitsPanel::LimitsPanel(KWebSocketClient &c, std::mutex &l)
   , max_accel_to_decel_default(10000)
   , square_corner_default(5)
 {
-  lv_obj_move_background(cont);
+  kspage::close(cont);
   lv_obj_set_style_pad_all(cont, 0, 0);
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
@@ -89,7 +90,7 @@ void LimitsPanel::init(json &j) {
 }
 
 void LimitsPanel::foreground() {
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "Motion Limits");
 }
 
 void LimitsPanel::consume(json &j) {
@@ -120,7 +121,7 @@ void LimitsPanel::handle_callback(lv_event_t *e) {
   lv_obj_t *btn = lv_event_get_current_target(e);
 
   if (btn == back_btn.get_container()) {
-    lv_obj_move_background(cont);
+    kspage::close(cont);
     return;
   }
 

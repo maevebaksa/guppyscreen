@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "wifi_panel.h"
 #include "utils.h"
 #include "config.h"
@@ -60,7 +61,7 @@ WifiPanel::WifiPanel(std::mutex &l)
   // lv_obj_remove_style(wifi_table, NULL, LV_PART_ITEMS | LV_STATE_PRESSED);
   lv_obj_add_flag(wifi_table, LV_OBJ_FLAG_HIDDEN);
 
-  auto screen_width = lv_disp_get_physical_hor_res(NULL) / 2 - 100;
+  auto screen_width = lv_disp_get_hor_res(NULL) / 2 - 100;
   
   lv_table_set_col_width(wifi_table, 0, screen_width);
   lv_table_set_col_width(wifi_table, 1, 100);
@@ -95,7 +96,7 @@ WifiPanel::WifiPanel(std::mutex &l)
   // allow clicks on non-clickables to hide the keyboard
   lv_obj_add_event_cb(prompt_cont, &WifiPanel::_handle_kb_input, LV_EVENT_CLICKED, this);
   lv_obj_add_event_cb(wifi_label, &WifiPanel::_handle_kb_input, LV_EVENT_CLICKED, this);
-  lv_obj_move_background(cont);
+  kspage::close(cont);
   lv_obj_move_foreground(spinner);
 
   wpa_event.register_callback("WifiPanel",
@@ -113,7 +114,7 @@ WifiPanel::~WifiPanel() {
 
 void WifiPanel::foreground() {
   spdlog::trace("wifi panel fg");
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "Wi-Fi");
   lv_obj_clear_flag(spinner, LV_OBJ_FLAG_HIDDEN);
   wpa_event.send_command("SCAN");
 }
@@ -124,7 +125,7 @@ void WifiPanel::handle_back_btn(lv_event_t *e) {
     spdlog::trace("wifi panel bg");
     lv_obj_add_flag(wifi_table, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(prompt_cont, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_move_background(cont);
+    kspage::close(cont);
   }
 }
 

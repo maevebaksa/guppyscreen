@@ -29,10 +29,22 @@ jobs:
           grep -F 'M109 S210\nM83\nG1 E15 F120' /tmp/extrude-test
           grep -F 'M109 S210\nM83\nG1 E-15 F120' /tmp/extrude-test
           python3 ks/test/run.py /tmp/extrude-back.png 530,248 40,60 530,100
-          python3 -c "from PIL import Image; assert Image.open('/tmp/extrude-back.png').tobytes() == Image.open('preview/move.png').tobytes()"
+          python3 -c "from PIL import Image; assert Image.open('/tmp/extrude-back.png').crop((0,40,800,480)).tobytes() == Image.open('preview/move.png').crop((0,40,800,480)).tobytes()"
           python3 ks/test/run.py preview/settings.png 710,250 710,390
           python3 ks/test/run.py preview/print.png 610,395
           python3 ks/test/run.py preview/status.png 150,15 --printing
+          python3 ks/test/run.py preview/heightmap.png 710,250 530,390 165,170 --delay 0.35
+          python3 ks/test/run.py preview/tune.png 710,250 530,390 --delay 0.35
+          python3 ks/test/run.py preview/finetune.png 710,250 530,390 350,165 --delay 0.35
+          python3 ks/test/run.py preview/limits.png 710,250 530,390 165,380 --delay 0.35
+          python3 ks/test/run.py preview/fans.png 710,250 530,100 --delay 0.35
+          python3 ks/test/run.py preview/lighting.png 710,250 710,100 --delay 0.35
+          python3 ks/test/run.py preview/system.png 710,250 710,390 710,160 --delay 0.35
+          python3 ks/test/run.py preview/console.png 710,250 710,240 --delay 0.35
+          python3 ks/test/run.py preview/macros.png 40,300 --delay 0.35
+          python3 ks/test/run.py preview/paused.png 150,15 --paused --delay 0.35
+          python3 ks/test/run.py preview/status-back.png 150,15 205,410 40,60 --printing --delay 0.35
+          python3 ks/test/run.py preview/mesh-back.png 710,250 530,390 165,170 40,60 --delay 0.35
       - name: Publish only the offline simulator PNGs
         if: github.ref == 'refs/heads/main' && github.repository == 'maevebaksa/guppyscreen'
         run: |

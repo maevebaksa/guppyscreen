@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "bedmesh_panel.h"
 #include "state.h"
 #include "spdlog/spdlog.h"
@@ -13,7 +14,7 @@ LV_IMG_DECLARE(bedmesh_img);
 LV_IMG_DECLARE(sd_img);
 
 
-static lv_color_t color_gradient(double offset);
+
 
 BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
   : NotifyConsumer(l)
@@ -21,8 +22,8 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
   , cont(lv_obj_create(lv_scr_act()))
   , prompt(lv_obj_create(lv_scr_act()))
   , top_cont(lv_obj_create(cont))
-  , mesh_table(lv_table_create(top_cont))
-  , profile_cont(lv_table_create(top_cont))
+  , mesh_table(lv_obj_create(top_cont))
+  , profile_cont(lv_obj_create(top_cont))
   , profile_table(lv_table_create(profile_cont))
   , profile_info(lv_table_create(profile_cont))
   , controls_cont(lv_obj_create(cont))
@@ -34,7 +35,7 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
   , input(lv_textarea_create(msgbox))
   , kb(lv_keyboard_create(prompt))
 {
-  lv_obj_move_background(cont);
+  kspage::close(cont);
   
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
   lv_obj_set_style_pad_all(cont, 0, 0);
@@ -44,49 +45,59 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_grow(top_cont, 1);
 
-  lv_obj_set_flex_align(top_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  const int w = lv_disp_get_hor_res(nullptr), h = lv_disp_get_ver_res(nullptr);
+  const bool small = w <= 480;
   lv_obj_set_width(top_cont, LV_PCT(100));
+  lv_obj_set_style_pad_all(top_cont, 5, 0);
   lv_obj_clear_flag(top_cont, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_flex_flow(top_cont, LV_FLEX_FLOW_ROW);
-
-  auto screen_width = lv_disp_get_physical_hor_res(NULL);
-  if (screen_width < 800) {
-    lv_obj_set_style_text_font(mesh_table, &lv_font_montserrat_8, LV_STATE_DEFAULT);
-  } else {
-    lv_obj_set_style_text_font(mesh_table, &lv_font_montserrat_10, LV_STATE_DEFAULT);
-  }
-  auto scale = (double)screen_width / 800.0;
-  auto hscale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
-  
-  lv_obj_set_size(profile_cont, LV_PCT(50), 340 * hscale);
+  lv_obj_set_size(mesh_table, LV_PCT(54), LV_PCT(100));
+  lv_obj_set_style_pad_all(mesh_table, 0, 0);
+  lv_obj_clear_flag(mesh_table, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_align(mesh_table, LV_ALIGN_LEFT_MID, 0, 0);
+  lv_obj_add_event_cb(mesh_table, &BedMeshPanel::_mesh_draw_cb, LV_EVENT_DRAW_MAIN, this);
+  lv_obj_set_size(profile_cont, LV_PCT(44), LV_PCT(100));
+  lv_obj_align(profile_cont, LV_ALIGN_RIGHT_MID, 0, 0);
   lv_obj_set_style_pad_all(profile_cont, 0, 0);
-  lv_obj_set_style_border_width(profile_cont, 0, 0);  
-  lv_obj_clear_flag(profile_cont, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_style_pad_row(profile_cont, 5, 0);
   lv_obj_set_flex_flow(profile_cont, LV_FLEX_FLOW_COLUMN);
-
-  // profile table
-  lv_table_set_col_width(profile_table, 0, 260 * scale);
-  lv_table_set_col_width(profile_table, 1, 50 * scale);
-  lv_table_set_col_width(profile_table, 2, 50 * scale);
-  lv_obj_set_height(profile_table, 200 * hscale);
-
-  // profile info
-  lv_table_set_col_width(profile_info, 0, 240 * scale);
-  lv_table_set_col_width(profile_info, 1, 120 * scale);
-  lv_obj_set_height(profile_info, 150 * hscale);
-  lv_obj_set_style_pad_top(profile_info, 5, LV_PART_ITEMS | LV_STATE_DEFAULT);
-  lv_obj_set_style_pad_bottom(profile_info, 5, LV_PART_ITEMS | LV_STATE_DEFAULT);
-  lv_obj_set_style_border_side(profile_info, LV_BORDER_SIDE_BOTTOM, 0);
-
-  // button controls
-  lv_obj_set_width(controls_cont, LV_PCT(100));
-  lv_obj_set_flex_align(controls_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
-  lv_obj_set_flex_flow(controls_cont, LV_FLEX_FLOW_ROW);
-  lv_obj_clear_flag(controls_cont, LV_OBJ_FLAG_SCROLLABLE);
- 
-  lv_obj_add_event_cb(mesh_table, &BedMeshPanel::_mesh_draw_cb, LV_EVENT_DRAW_PART_BEGIN, this);
+  profile_heading = lv_label_create(profile_cont);
+  lv_label_set_text(profile_heading, "No active profile");
+  lv_obj_set_width(profile_heading, LV_PCT(100));
+  lv_label_set_long_mode(profile_heading, LV_LABEL_LONG_DOT);
+  lv_obj_move_to_index(profile_heading, 0);
+  stats = lv_label_create(profile_cont);
+  lv_label_set_text(stats, "No height data");
+  lv_obj_set_style_text_color(stats, lv_color_hex(0xbacbd7), 0);
+  lv_obj_move_to_index(stats, 1);
+  const int tw = (w-w/10-10)*44/100 - 4;
+  for (auto *table : {profile_table,profile_info}) {
+    lv_obj_set_width(table, LV_PCT(100));
+    lv_obj_set_style_pad_all(table, 0, 0);
+    lv_obj_set_style_pad_hor(table, small ? 2 : 6, LV_PART_ITEMS);
+    lv_obj_set_style_pad_ver(table, small ? 4 : 7, LV_PART_ITEMS);
+    lv_obj_set_style_text_font(table, small ? &lv_font_montserrat_10 : &lv_font_montserrat_14, LV_PART_ITEMS);
+  }
+  lv_table_set_col_width(profile_table, 0, tw*6/10);
+  lv_table_set_col_width(profile_table, 1, tw/5);
+  lv_table_set_col_width(profile_table, 2, tw/5);
+  lv_obj_set_height(profile_table, h/5);
+  lv_table_set_col_width(profile_info, 0, tw*45/100);
+  lv_table_set_col_width(profile_info, 1, tw*55/100);
+  lv_obj_set_height(profile_info, h*30/100);
+  lv_obj_add_flag(profile_info, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_add_flag(profile_table, LV_OBJ_FLAG_HIDDEN);
   lv_obj_add_event_cb(profile_table, &BedMeshPanel::_handle_profile_action, LV_EVENT_VALUE_CHANGED, this);
 
+  lv_obj_set_size(controls_cont, LV_PCT(100), h/4);
+  lv_obj_set_style_pad_all(controls_cont, 3, 0);
+  lv_obj_set_style_pad_column(controls_cont, 6, 0);
+  lv_obj_set_flex_flow(controls_cont, LV_FLEX_FLOW_ROW);
+  lv_obj_clear_flag(controls_cont, LV_OBJ_FLAG_SCROLLABLE);
+  for (auto *b : {&save_btn,&clear_btn,&calibrate_btn}) {
+    lv_obj_set_size(b->get_container(), 1, LV_PCT(100));
+    lv_obj_set_flex_grow(b->get_container(), 1);
+  }
+  save_btn.disable();
   // prompt
   lv_obj_set_style_pad_all(prompt, 0, 0);
   lv_obj_set_size(prompt, LV_PCT(100), LV_PCT(100));
@@ -106,7 +117,7 @@ BedMeshPanel::BedMeshPanel(KWebSocketClient &c, std::mutex &l)
 
   lv_obj_set_size(msgbox, LV_PCT(60), LV_PCT(40));
   lv_obj_set_style_border_width(msgbox, 2, 0);
-  lv_obj_set_style_bg_color(msgbox, lv_palette_darken(LV_PALETTE_GREY, 1), 0);
+  lv_obj_set_style_bg_color(msgbox, lv_color_hex(0x13181c), 0);
   lv_obj_align(msgbox, LV_ALIGN_TOP_MID, 0, 20);
 
   lv_obj_t * label = NULL;
@@ -164,60 +175,40 @@ void BedMeshPanel::refresh_views_with_lock(json &bm) {
 
 void BedMeshPanel::refresh_views(json &bm) {  
   if (!bm.is_null()) {
-    auto active_profile_j = bm["/profile_name"_json_pointer];
-    size_t row_idx = 0;
-    if(active_profile_j.is_null()) {
-      save_btn.disable();
-      return;
+    auto &state = State::get_instance()->get_data("/printer_state/bed_mesh"_json_pointer);
+    auto field = [&](const char *key) -> json {
+      if (bm.contains(key)) return bm[key];
+      if (state.is_object() && state.contains(key)) return state[key];
+      return nullptr;
+    };
+    auto name = field("profile_name");
+    active_profile = name.is_string() ? name.get<std::string>() : "";
+    auto data = field("probed_matrix");
+    mesh.clear();
+    size_t columns = 0;
+    if (data.is_array()) for (auto &row : data) {
+      if (!row.is_array() || row.empty() || (columns && columns != row.size()) ||
+          !std::all_of(row.begin(),row.end(),[](const json &v){return v.is_number() && std::isfinite(v.get<double>());})) {
+        mesh.clear(); break;
+      }
+      columns = row.size();
+      mesh.push_back(row.get<std::vector<double>>());
     }
-
-    active_profile = active_profile_j.template get<std::string>();
-    if (active_profile.length() > 0) {
+    lv_obj_add_flag(profile_info, LV_OBJ_FLAG_HIDDEN);
+    if (!active_profile.empty()) refresh_profile_info(active_profile);
+    lv_label_set_text(profile_heading, active_profile.empty() ? (mesh.empty() ? "No active profile" : "Unsaved mesh") : active_profile.c_str());
+    if (!mesh.empty()) {
       save_btn.enable();
-
-      refresh_profile_info(active_profile);
-      lv_obj_clear_flag(mesh_table, LV_OBJ_FLAG_HIDDEN);
-      
-      auto mesh_json = bm["/probed_matrix"_json_pointer];
-      if (mesh_json.is_null()) {
-	mesh_json = State::get_instance()->get_data("/printer_state/bed_mesh/probed_matrix"_json_pointer);
-      }
-
-      mesh = mesh_json.template get<std::vector<std::vector<double>>>();
-
-      // calculate cell width
-      if (mesh.size() > 0 && mesh[0].size() > 0) {
-	auto scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
-	int col_width = std::max(4, (int)(380 * scale / mesh[0].size()));
-	int cel_height = std::max(1, (int)(col_width / 2 - 8));
-
-	lv_obj_set_style_pad_top(mesh_table, cel_height, LV_PART_ITEMS | LV_STATE_DEFAULT);
-	lv_obj_set_style_pad_bottom(mesh_table, cel_height, LV_PART_ITEMS | LV_STATE_DEFAULT);
-
-	lv_table_set_col_cnt(mesh_table, mesh[0].size());
-	for (int i = 0; i < mesh[0].size(); i++) {
-	  lv_table_set_col_width(mesh_table, i, col_width);
-	}
-      }
-
-      for (int i = mesh.size() - 1; i >= 0; i--) {
-	auto row = mesh[i];
-	for (int j = 0; j < row.size(); j++) {
-	  if (mesh.size() < 6 && row.size() < 6) {
-	    lv_table_set_cell_value(mesh_table, row_idx, j, fmt::format("{:.2f}", row[j]).c_str());
-	  } else {
-	    lv_table_set_cell_value(mesh_table, row_idx, j, "");
-	  }
-	}
-	row_idx++;
-      }
-      lv_table_set_row_cnt(mesh_table, row_idx);
+      double low=mesh.front().front(), high=low;
+      for (const auto &row : mesh) for (double z : row) { low=std::min(low,z); high=std::max(high,z); }
+      scale_mm = std::max({0.05,std::abs(low),std::abs(high)});
+      lv_label_set_text(stats,fmt::format("{} x {}   Range {:.3f} mm\nLow {:.3f}   High {:.3f}",columns,mesh.size(),high-low,low,high).c_str());
     } else {
-      // no active profile, hide mesh matrix
-      lv_obj_add_flag(mesh_table, LV_OBJ_FLAG_HIDDEN);
       save_btn.disable();
+      lv_label_set_text(stats,"No height data");
     }
-
+    lv_obj_invalidate(mesh_table);
+    size_t row_idx = 0;
     // populate profiles tables
     auto profiles = bm["/profiles"_json_pointer];
     if (profiles.is_null()) {
@@ -227,7 +218,7 @@ void BedMeshPanel::refresh_views(json &bm) {
     spdlog::trace("active {}, profiles is {}", active_profile, profiles.dump());
 
     if (profiles.size() > 0) {
-      lv_obj_clear_flag(profile_cont, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_clear_flag(profile_table, LV_OBJ_FLAG_HIDDEN);
       
       row_idx = 0;
       for (auto &el : profiles.items()) {
@@ -248,56 +239,28 @@ void BedMeshPanel::refresh_views(json &bm) {
       lv_table_set_row_cnt(profile_table, row_idx);
     } else {
       // no profiles, hide profile table
-      lv_obj_add_flag(profile_cont, LV_OBJ_FLAG_HIDDEN);      
+      lv_obj_add_flag(profile_table, LV_OBJ_FLAG_HIDDEN);      
     }
   }  
 }
 
 void BedMeshPanel::refresh_profile_info(std::string profile) {
-  auto mesh_params = State::get_instance()->get_data(json::json_pointer(
-			fmt::format("/printer_state/bed_mesh/profiles/{}/mesh_params", profile)));
-  spdlog::trace("refreshing profile info {}, {}", profile, mesh_params.dump());
-
-  if (!mesh_params.is_null()) {
-    uint32_t rowidx = 0;
-    auto &v = mesh_params["/algo"_json_pointer];
-    if (!v.is_null()) {
-      lv_table_set_cell_value(profile_info, rowidx, 0, "Algorithm");
-      lv_table_set_cell_value(profile_info, rowidx, 1, v.template get<std::string>().c_str());
-      rowidx++;
-    }
-
-    v = mesh_params["/tension"_json_pointer];
-    if (!v.is_null()) {
-      lv_table_set_cell_value(profile_info, rowidx, 0, "Tension");
-      lv_table_set_cell_value(profile_info, rowidx, 1, fmt::format("{}", v.template get<double>()).c_str());
-      rowidx++;
-    }    
-
-    std::vector<int> xvalues;
-    for (auto &param : {"min_x", "max_x", "x_count", "mesh_x_pps"}) {
-      v = mesh_params[json::json_pointer(fmt::format("/{}", param))];
-      if (!v.is_null()) {
-	xvalues.push_back(v.template get<int>());
-      }
-    }
-
-    lv_table_set_cell_value(profile_info, rowidx, 0, "X (min, max, count, pps)");
-    lv_table_set_cell_value(profile_info, rowidx, 1, fmt::format("{}", fmt::join(xvalues, ", ")).c_str());
-    rowidx++;    
-
-    std::vector<int> yvalues;
-    for (auto &param : {"min_y", "max_y", "y_count", "mesh_y_pps"}) {
-      v = mesh_params[json::json_pointer(fmt::format("/{}", param))];
-      if (!v.is_null()) {
-	yvalues.push_back(v.template get<int>());
-      }
-    }
-
-    lv_table_set_cell_value(profile_info, rowidx, 0, "Y (min, max, count, pps)");
-    lv_table_set_cell_value(profile_info, rowidx, 1, fmt::format("{}", fmt::join(xvalues, ", ")).c_str());
-    rowidx++;
+  const auto &profiles = State::get_instance()->get_data("/printer_state/bed_mesh/profiles"_json_pointer);
+  if (!profiles.contains(profile) || !profiles.at(profile).contains("mesh_params")) return;
+  const auto &params = profiles.at(profile).at("mesh_params");
+  int row = 0;
+  auto record = [&](const char *label, std::string value) {
+    lv_table_set_cell_value(profile_info,row,0,label);
+    lv_table_set_cell_value(profile_info,row++,1,value.c_str());
+  };
+  if (params.contains("algo") && params.at("algo").is_string()) record("Algorithm",params.at("algo").get<std::string>());
+  for (std::string a : {"x","y"}) {
+    auto lo="min_"+a, hi="max_"+a;
+    if (params.contains(lo) && params.contains(hi) && params.at(lo).is_number() && params.at(hi).is_number())
+      record(a=="x"?"X limits":"Y limits",fmt::format("{:.1f} - {:.1f}",params.at(lo).get<double>(),params.at(hi).get<double>()));
   }
+  if (params.contains("tension") && params.at("tension").is_number()) record("Tension",fmt::format("{:.2f}",params.at("tension").get<double>()));
+  if (row) { lv_table_set_row_cnt(profile_info,row); lv_obj_clear_flag(profile_info,LV_OBJ_FLAG_HIDDEN); }
 }
 
 void BedMeshPanel::foreground() {
@@ -305,7 +268,7 @@ void BedMeshPanel::foreground() {
   spdlog::trace("bm {}", bm.dump());
   refresh_views(bm);
   
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "Heightmap");
 }
 
 void BedMeshPanel::handle_callback(lv_event_t *event) {
@@ -339,7 +302,7 @@ void BedMeshPanel::handle_callback(lv_event_t *event) {
 
   } else if (btn == back_btn.get_container()) {
     spdlog::trace("back button pressed");
-    lv_obj_move_background(cont);
+    kspage::close(cont);
   }
 }
 
@@ -417,38 +380,42 @@ void BedMeshPanel::handle_kb_input(lv_event_t *e)
   }
 }
 
-void BedMeshPanel::mesh_draw_cb(lv_event_t * e)
-{
-  lv_obj_t * obj = lv_event_get_target(e);
-  lv_obj_draw_part_dsc_t * dsc = lv_event_get_draw_part_dsc(e);
-  if(dsc->part == LV_PART_ITEMS && !mesh.empty()) {
-    uint32_t row = dsc->id /  lv_table_get_col_cnt(obj);
-    uint32_t col = dsc->id - row * lv_table_get_col_cnt(obj);
-
-    dsc->label_dsc->align = LV_TEXT_ALIGN_CENTER;
-    dsc->label_dsc->color = lv_palette_darken(LV_PALETTE_GREY, 3);
-    
-    // rows of the mesh is reversed
-    int32_t reversed_row_idx = mesh.size() - row - 1;
-    double offset = mesh[reversed_row_idx][col];
-    lv_color_t color = color_gradient(offset);
-
-    dsc->rect_dsc->bg_color = color;
-    dsc->rect_dsc->bg_opa = LV_OPA_90;
+void BedMeshPanel::mesh_draw_cb(lv_event_t *e) {
+  auto *ctx = lv_event_get_draw_ctx(e);
+  lv_area_t area;
+  lv_obj_get_coords(mesh_table, &area);
+  int width=lv_area_get_width(&area), height=lv_area_get_height(&area);
+  const int band = height < 230 ? 18 : 24;
+  auto text = [&](lv_area_t a, const char *str, const lv_font_t *font, uint32_t color) {
+    lv_draw_label_dsc_t d;
+    lv_draw_label_dsc_init(&d);
+    d.align=LV_TEXT_ALIGN_CENTER; d.color=lv_color_hex(color); d.font=font;
+    a.y1 += (lv_area_get_height(&a)-lv_font_get_line_height(font))/2;
+    lv_draw_label(ctx,&d,&a,str,nullptr);
+  };
+  if (mesh.empty()) { text(area,"No active mesh",&lv_font_montserrat_14,0xbacbd7); return; }
+  auto line=area;
+  line.y2=line.y1+band-1;
+  text(line,"REAR    /    Z offset (mm)",&lv_font_montserrat_12,0xbacbd7);
+  line.y2=area.y2; line.y1=line.y2-band+1;
+  text(line,"FRONT",&lv_font_montserrat_12,0xbacbd7);
+  const int nr=mesh.size(), nc=mesh.front().size();
+  height-=2*band;
+  lv_draw_rect_dsc_t d;
+  lv_draw_rect_dsc_init(&d);
+  d.bg_opa=LV_OPA_COVER;
+  for (int r=0;r<nr;++r) for(int c=0;c<nc;++c) {
+    const double z=mesh[nr-1-r][c];
+    lv_area_t cell;
+    cell.x1=area.x1+c*width/nc; cell.x2=area.x1+(c+1)*width/nc-2;
+    cell.y1=area.y1+band+r*height/nr; cell.y2=area.y1+band+(r+1)*height/nr-2;
+    if (cell.x2<cell.x1 || cell.y2<cell.y1) continue;
+    auto weight=static_cast<uint8_t>(std::min(1.0,std::abs(z)/scale_mm)*255);
+    d.bg_color=lv_color_mix(lv_color_hex(z<0?0x1858ae:0xb32c32),lv_color_hex(0x354653),weight);
+    lv_draw_rect(ctx,&d,&cell);
+    if (width/nc>=32 && height/nr>=14) {
+      auto value=width/nc>=52 ? fmt::format("{:.3f}",z) : fmt::format("{:.2f}",z);
+      text(cell,value.c_str(),width/nc>=60 && height/nr>=21?&lv_font_montserrat_14:&lv_font_montserrat_10,0xffffff);
+    }
   }
-}
-
-static lv_color_t color_gradient(double offset)
-{
-  double red_max = 0.25;
-  uint32_t color = static_cast<uint32_t>(std::min(1.0, 1.0 - 1.0 / red_max * std::abs(offset)) * 255);
-  if (offset > 0) {
-    return lv_color_make(255, color, color);
-  }
-
-  if (offset < 0 ) {
-    return lv_color_make(color, color, 255);
-  }
-  
-  return lv_color_make(255, 255, 255);
 }

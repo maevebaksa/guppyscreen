@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "macro_item.h"
 #include "spdlog/spdlog.h"
 
@@ -34,8 +35,7 @@ MacroItem::MacroItem(KWebSocketClient &c,
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW_WRAP);
   lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
-  lv_obj_set_style_border_side(cont, LV_BORDER_SIDE_TOP, LV_PART_MAIN);  
-
+  kspage::rule(cont);
   lv_obj_set_style_border_width(cont, 2, 0);
   lv_obj_clear_flag(hide_show_cont, LV_OBJ_FLAG_SCROLLABLE);
   

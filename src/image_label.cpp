@@ -27,8 +27,9 @@ ImageLabel::ImageLabel(lv_obj_t *parent,
 {
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_size(cont, LV_PCT(width_pct), LV_PCT(height_pct));
-  lv_obj_set_style_border_width(cont, 2, 0);
-  lv_obj_set_style_radius(cont, 4, 0);
+  lv_obj_set_style_border_width(cont, 1, 0);
+  lv_obj_set_style_border_side(cont, LV_BORDER_SIDE_BOTTOM, 0);
+  lv_obj_set_style_border_color(cont, lv_color_hex(0x324a5e), 0);
   lv_obj_set_style_pad_left(cont, 5, 0);
   lv_obj_set_style_pad_right(cont, 5, 0);
 
@@ -47,7 +48,7 @@ ImageLabel::ImageLabel(lv_obj_t *parent,
 		       const char *v)
   : ImageLabel(parent, img, width_pct, height_pct, v)
 {
-  auto wscale = lv_disp_get_physical_hor_res(NULL) / 800.0;
+  auto wscale = lv_disp_get_hor_res(NULL) / 800.0;
   lv_img_set_size_mode(image, LV_IMG_SIZE_MODE_REAL);
   lv_img_set_zoom(image, img_scale * wscale);
 }
@@ -75,4 +76,23 @@ void ImageLabel::update_label(const char *v) {
   if (std::strcmp(v, lv_label_get_text(label)) != 0) {
     lv_label_set_text(label, v);
   }
+}
+
+void ImageLabel::caption(const char *text, uint32_t color) {
+  const bool small = lv_disp_get_hor_res(nullptr) <= 480;
+  lv_obj_add_flag(image, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_style_pad_all(cont, 0, 0);
+  lv_obj_set_style_pad_left(cont, small ? 3 : 8, 0);
+  lv_obj_set_style_border_width(cont, small ? 2 : 3, 0);
+  lv_obj_set_style_border_side(cont, LV_BORDER_SIDE_LEFT, 0);
+  lv_obj_set_style_border_color(cont, lv_color_hex(color), 0);
+  auto *title = lv_label_create(cont);
+  lv_label_set_text(title, text);
+  lv_obj_set_style_text_color(title, lv_color_hex(0xbacbd7), 0);
+  lv_obj_set_style_text_font(title, small ? &lv_font_montserrat_10 : &lv_font_montserrat_14, 0);
+  lv_obj_align(title, LV_ALIGN_LEFT_MID, 0, small ? -7 : -12);
+  lv_obj_set_style_text_font(label, small ? &lv_font_montserrat_12 : &lv_font_montserrat_20, 0);
+  lv_obj_set_width(label, LV_PCT(98));
+  lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+  lv_obj_align(label, LV_ALIGN_LEFT_MID, 0, small ? 7 : 10);
 }

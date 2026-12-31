@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "ks_icons.h"
 #include "config.h"
 #include "main_panel.h"
@@ -256,6 +257,8 @@ void MainPanel::navigate(Action action) {
     lv_obj_center(box);
     return;
   }
+  if (action == Back && kspage::back()) return;
+  if (action == Home || action == Macros) while (kspage::back()) {}
   numpad.hide();
   extruder_panel.hide();
   if (action == Home || action == More || action == Temperature || action == Back) {
@@ -334,6 +337,8 @@ void MainPanel::create_main(lv_obj_t *parent) {
   lv_obj_align(title, LV_ALIGN_TOP_MID, w/9, 3);
   clock_label = lv_label_create(main_cont);
   lv_obj_align(clock_label, LV_ALIGN_TOP_RIGHT, -6, 3);
+  kspage::summary = summary;
+  kspage::time_label = clock_label;
   clock_timer = lv_timer_create([](lv_timer_t *timer) {
     std::time_t now = std::time(nullptr);
     std::tm t{};
@@ -343,6 +348,7 @@ void MainPanel::create_main(lv_obj_t *parent) {
     auto *panel = static_cast<MainPanel*>(timer->user_data);
     auto *label = panel->clock_label;
     if (std::string(value) != lv_label_get_text(label)) lv_label_set_text(label, value);
+    kspage::tick();
     for (const auto &entry : panel->sensors) {
       const int v = entry.second->reading();
       if (v != -999) entry.second->update_series(v);

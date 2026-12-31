@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "power_panel.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
@@ -12,7 +13,7 @@ PowerPanel::PowerPanel(KWebSocketClient &websocket_client, std::mutex &l)
   , cont(lv_obj_create(lv_scr_act()))
   , back_btn(cont, &back, "Back", &PowerPanel::_handle_callback, this)
 {
-  lv_obj_move_background(cont);
+  kspage::close(cont);
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
@@ -102,7 +103,7 @@ void PowerPanel::handle_device_callback(json &j) {
 }
 
 void PowerPanel::foreground() {
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "Power Devices");
 
   json params;
   for (auto &device : devices) {
@@ -117,7 +118,7 @@ void PowerPanel::handle_callback(lv_event_t *e) {
   if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
     lv_obj_t *btn = lv_event_get_current_target(e);
     if (btn == back_btn.get_container()) {
-      lv_obj_move_background(cont);
+      kspage::close(cont);
     }
   } else if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED) {
     lv_obj_t *obj = lv_event_get_target(e);

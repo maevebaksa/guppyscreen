@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "belts_calibration_panel.h"
 #include "utils.h"
 #include "config.h"
@@ -40,7 +41,7 @@ BeltsCalibrationPanel::BeltsCalibrationPanel(KWebSocketClient &c, std::mutex &l)
   , back_btn(button_cont, &back, "Back", &BeltsCalibrationPanel::_handle_callback, this)
   , image_fullsized(false)
 {
-  lv_obj_move_background(cont);
+  kspage::close(cont);
 
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
@@ -60,8 +61,8 @@ BeltsCalibrationPanel::BeltsCalibrationPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_add_flag(spinner, LV_OBJ_FLAG_HIDDEN);
   lv_obj_set_size(spinner, 100, 100);
 
-  auto scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
-  auto hscale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
+  auto scale = (double)lv_disp_get_hor_res(NULL) / 800.0;
+  auto hscale = (double)lv_disp_get_ver_res(NULL) / 480.0;
 
   // excite controls
   lv_obj_t *label = lv_label_create(excite_control);
@@ -112,7 +113,7 @@ BeltsCalibrationPanel::~BeltsCalibrationPanel() {
 }
 
 void BeltsCalibrationPanel::foreground() {
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "Belt Calibration");
 }
 
 void BeltsCalibrationPanel::handle_callback(lv_event_t *event) {
@@ -125,8 +126,8 @@ void BeltsCalibrationPanel::handle_callback(lv_event_t *event) {
       ws.gcode_script("G28");
     }
 
-    auto screen_width = (double)lv_disp_get_physical_hor_res(NULL) / 100.0;
-    auto screen_height = (double)lv_disp_get_physical_ver_res(NULL) / 100.0;
+    auto screen_width = (double)lv_disp_get_hor_res(NULL) / 100.0;
+    auto screen_height = (double)lv_disp_get_ver_res(NULL) / 100.0;
     ws.gcode_script(fmt::format("GUPPY_BELTS_SHAPER_CALIBRATION PNG_OUT_PATH={} PNG_WIDTH={} PNG_HEIGHT={}",
 				png_path, screen_width, screen_height));
 
@@ -151,7 +152,7 @@ void BeltsCalibrationPanel::handle_callback(lv_event_t *event) {
     ws.gcode_script(fmt::format("GUPPY_EXCITATE_AXIS_AT_FREQ FREQUENCY={} AXIS={}", excite_hz, excite_buf));
 
   } else if (btn == back_btn.get_container()) {
-    lv_obj_move_background(cont);
+    kspage::close(cont);
   } else if (btn == emergency_btn.get_container()) {
     ws.send_jsonrpc("printer.emergency_stop");
   }

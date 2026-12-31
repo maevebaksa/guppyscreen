@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "printer_select_panel.h"
 #include "guppyscreen.h"
 #include "config.h"
@@ -115,7 +116,7 @@ lv_obj_t *PrinterSelectContainer::prompt(const std::string &prompt_text) {
   lv_obj_add_flag(btnm, LV_OBJ_FLAG_FLOATING);
   lv_obj_align(btnm, LV_ALIGN_BOTTOM_MID, 0, 0);
   
-  auto hscale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
+  auto hscale = (double)lv_disp_get_ver_res(NULL) / 480.0;
 
   lv_obj_set_size(btnm, LV_PCT(90), 50 *hscale);
   lv_obj_set_size(mbox1, LV_PCT(50), LV_PCT(35));
@@ -134,12 +135,12 @@ PrinterSelectPanel::PrinterSelectPanel()
   , back_btn(cont, &back, "Back", [](lv_event_t *e) {
     PrinterSelectPanel *panel = (PrinterSelectPanel*)e->user_data;
     if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
-      lv_obj_move_background(panel->cont);
+      kspage::close(panel->cont);
     }
   }, this)
   , kb(lv_keyboard_create(cont))
 {
-  lv_obj_move_background(cont);
+  kspage::close(cont);
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
   lv_obj_set_style_pad_all(cont, 0, 0);  
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_COLUMN);
@@ -311,5 +312,5 @@ void PrinterSelectPanel::add_printer(const std::string &n,
 }
   
 void PrinterSelectPanel::foreground() {
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "Printers");
 }

@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "sysinfo_panel.h"
 #include "utils.h"
 #include "config.h"
@@ -84,7 +85,8 @@ SysInfoPanel::SysInfoPanel()
 
   , back_btn(cont, &back, "Back", &SysInfoPanel::_handle_callback, this)
 {
-  lv_obj_move_background(cont);
+  kspage::close(cont);
+  lv_obj_set_style_pad_column(cont, 0, 0);
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW);
@@ -232,7 +234,7 @@ SysInfoPanel::~SysInfoPanel() {
 }
 
 void SysInfoPanel::foreground() {
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "System");
 
   auto ifaces = KUtils::get_interfaces();
   std::vector<std::string> network_detail;
@@ -252,7 +254,7 @@ void SysInfoPanel::handle_callback(lv_event_t *e)
 
     if (btn == back_btn.get_container())
     {
-      lv_obj_move_background(cont);
+      kspage::close(cont);
     }
   }
   else if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED) {

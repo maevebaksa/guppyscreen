@@ -25,6 +25,7 @@ class ImageLabel {
   ~ImageLabel();
 
   lv_obj_t *get_container();
+  void caption(const char *text, uint32_t color);
   void update_label(const char* value);
 
  private:

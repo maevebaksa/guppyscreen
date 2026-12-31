@@ -21,7 +21,7 @@ MiniPrintStatus::MiniPrintStatus(lv_obj_t *parent,
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
-  auto scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
+  auto scale = (double)lv_disp_get_hor_res(NULL) / 800.0;
 
   
   lv_obj_set_size(cont, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
@@ -30,7 +30,8 @@ MiniPrintStatus::MiniPrintStatus(lv_obj_t *parent,
   
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_ROW);
   
-  lv_obj_set_style_border_width(cont, 1, 0);
+  lv_obj_set_style_border_width(cont, 0, 0);
+  lv_obj_set_style_arc_color(progress_bar, lv_color_hex(0x009384), LV_PART_INDICATOR);
   lv_obj_set_style_radius(cont, 4, 0);
   
   lv_obj_add_flag(cont, LV_OBJ_FLAG_FLOATING);
@@ -90,7 +91,7 @@ void MiniPrintStatus::update_progress(int p) {
 }
 
 void MiniPrintStatus::update_img(const std::string &img_path, size_t twidth) {
-  auto screen_width = lv_disp_get_physical_hor_res(NULL);
+  auto screen_width = lv_disp_get_hor_res(NULL);
   uint32_t normalized_thumb_scale = ((0.05 * (double)screen_width) / (double)twidth) * 256;
   lv_img_set_zoom(thumb, normalized_thumb_scale);  
   lv_img_set_src(thumb, img_path.c_str());

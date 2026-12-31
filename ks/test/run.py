@@ -15,7 +15,9 @@ args.add_argument("--theme", help="Theme config name without .json suffix")
 args.add_argument("--binary", type=Path, default=SRC / "build/bin/guppyscreen")
 args.add_argument("--printing", action="store_true")
 args.add_argument("--delay", type=float, default=0.6)
+args.add_argument("--paused", action="store_true")
 a = args.parse_args()
+a.printing = a.printing or a.paused
 status = {
     "extruder": {"temperature": 24.4, "target": 0, "power": 0},
     "extruder1": {"temperature": 25.3, "target": 0, "power": 0},
@@ -27,6 +29,15 @@ status = {
         "max_velocity": 200,
         "max_accel": 2000,
     },
+    "bed_mesh": {
+        "profile_name": "default",
+        "probed_matrix": [[round((x-3)*0.03+(y-3)*0.012+(x-y)**2*0.002, 3)
+                           for x in range(7)] for y in range(7)],
+        "profiles": {name: {"mesh_params": {"algo": "bicubic", "min_x": 10, "max_x": 210,
+                                             "min_y": 10, "max_y": 210, "tension": 0.2}}
+                     for name in ("default", "PEI")},
+    },
+    "motion_report": {"live_velocity": 85 if a.printing and not a.paused else 0},
     "fan": {"speed": 0},
     "webhooks": {"state": "ready", "state_message": "Printer is ready"},
     "gcode_move": {
@@ -54,6 +65,9 @@ status = {
     "gcode_macro PARK": {},
 }
 if a.printing:
+    status["print_stats"]["info"] = {"current_layer": 40, "total_layer": 112}
+    if a.paused:
+        status["print_stats"]["state"] = "paused"
     status["extruder"].update(temperature=210.1, target=210)
     status["heater_bed"].update(temperature=59.9, target=60)
 # Synthetic cooling curves exercise the real Moonraker history callback.

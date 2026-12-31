@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "slider_container.h"
 #include "spdlog/spdlog.h"
 
@@ -74,8 +75,7 @@ SliderContainer::SliderContainer(lv_obj_t *parent,
 {
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_style_border_side(cont, LV_BORDER_SIDE_BOTTOM, 0);
-  lv_obj_set_style_border_width(cont, 2, 0);
+  kspage::rule(cont);
   lv_obj_set_style_pad_all(cont, 0, 0);
   lv_obj_set_style_pad_row(cont, 0, 0);
   lv_obj_set_size(cont, lv_pct(100), LV_SIZE_CONTENT);
@@ -92,12 +92,14 @@ SliderContainer::SliderContainer(lv_obj_t *parent,
   lv_obj_set_style_pad_bottom(control_cont, 7, 0);
 
   lv_obj_clear_flag(slider_cont, LV_OBJ_FLAG_SCROLLABLE);    
-  lv_obj_set_size(slider_cont, LV_PCT(45), LV_SIZE_CONTENT);
+  lv_obj_set_size(slider_cont, 1, lv_disp_get_ver_res(nullptr)/6);
+  lv_obj_set_flex_grow(slider_cont, 1);
   lv_obj_set_style_pad_all(slider_cont, 0, 0);
 
-  lv_obj_align(slider, LV_ALIGN_CENTER, 0, 0);
+  lv_obj_align(slider, LV_ALIGN_CENTER, 0, -10);
+  lv_obj_set_height(slider, 10);
   lv_obj_set_width(slider, LV_PCT(85));
-  lv_obj_align_to(slider_value, slider, LV_ALIGN_OUT_BOTTOM_MID, 0, 10);
+  lv_obj_align(slider_value, LV_ALIGN_BOTTOM_MID, 0, 0);
 
   if (max_text == NULL) {
     max_btn.hide();

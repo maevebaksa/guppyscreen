@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "print_panel.h"
 #include "file_panel.h"
 #include "state.h"
@@ -41,7 +42,7 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
   , sorted_by(SORTED_BY_MODIFIED)
 {
   spdlog::trace("building print panel");
-  lv_obj_move_background(files_cont);
+  kspage::close(files_cont);
 
   lv_obj_set_size(files_cont, LV_PCT(100), LV_PCT(100));
   lv_obj_clear_flag(files_cont, LV_OBJ_FLAG_SCROLLABLE);
@@ -98,15 +99,15 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
   lv_obj_clear_flag(file_view, LV_OBJ_FLAG_SCROLLABLE);
 
   static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(3), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
-  static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
   lv_obj_set_style_pad_all(file_view, 4, 0);
   lv_obj_set_style_pad_gap(file_view, 4, 0);
   lv_obj_set_grid_dsc_array(file_view, grid_main_col_dsc, grid_main_row_dsc);
-  lv_obj_set_grid_cell(file_panel.get_container(), LV_GRID_ALIGN_CENTER, 0, 3, LV_GRID_ALIGN_CENTER, 0, 1);
+  lv_obj_set_grid_cell(file_panel.get_container(), LV_GRID_ALIGN_STRETCH, 0, 2, LV_GRID_ALIGN_CENTER, 0, 1);
 
   lv_obj_set_grid_cell(status_btn.get_container(), LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 1, 1);  
   lv_obj_set_grid_cell(print_btn.get_container(), LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_grid_cell(back_btn.get_container(), LV_GRID_ALIGN_STRETCH, 2, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
+  lv_obj_add_flag(back_btn.get_container(), LV_OBJ_FLAG_HIDDEN);
 
   lv_obj_move_foreground(back_btn.get_container());
   lv_obj_move_foreground(print_btn.get_container());
@@ -218,7 +219,7 @@ void PrintPanel::foreground() {
     status_btn.enable();
   }
   
-  lv_obj_move_foreground(files_cont);
+  kspage::open(files_cont, back_btn.get_container(), "Print");
 }
 
 void PrintPanel::handle_callback(lv_event_t *e) {
@@ -343,7 +344,7 @@ void PrintPanel::handle_metadata(Tree *f, json &j) {
 void PrintPanel::handle_back_btn(lv_event_t *event) {
   lv_obj_t *btn = lv_event_get_current_target(event);
   if (btn == back_btn.get_container()) {
-    lv_obj_move_background(files_cont);
+    kspage::close(files_cont);
     print_status.background();    
   }
 }

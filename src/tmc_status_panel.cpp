@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "tmc_status_panel.h"
 #include "spdlog/spdlog.h"
 
@@ -17,7 +18,7 @@ TmcStatusPanel::TmcStatusPanel(KWebSocketClient &c,
     }
   }, this)
 {
-  lv_obj_move_background(cont);
+  kspage::close(cont);
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
   lv_obj_set_style_pad_all(cont, 0, 0);
   
@@ -61,11 +62,11 @@ TmcStatusPanel::~TmcStatusPanel() {
 }
 
 void TmcStatusPanel::foreground() {
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "TMC Metrics");
 }
 
 void TmcStatusPanel::background() {
-  lv_obj_move_background(cont);
+  kspage::close(cont);
 }
 
 void TmcStatusPanel::init(json &j) {

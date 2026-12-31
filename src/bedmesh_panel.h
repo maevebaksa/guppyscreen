@@ -63,6 +63,9 @@ class BedMeshPanel : public NotifyConsumer {
   lv_obj_t *top_cont;
   lv_obj_t *mesh_table;
   lv_obj_t *profile_cont;
+  lv_obj_t *stats;
+  lv_obj_t *profile_heading;
+  double scale_mm = 0.1;
   lv_obj_t *profile_table;
   lv_obj_t *profile_info;
   lv_obj_t *controls_cont;

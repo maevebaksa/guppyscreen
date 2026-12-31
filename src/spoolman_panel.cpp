@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "spoolman_panel.h"
 #include "utils.h"
 #include "spdlog/spdlog.h"
@@ -25,7 +26,7 @@ SpoolmanPanel::SpoolmanPanel(KWebSocketClient &c, std::mutex &l)
   , sorted_by(SORTED_BY_ID)
 {
   lv_obj_add_flag(cont, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_move_background(cont);
+  kspage::close(cont);
 
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
   lv_obj_set_style_pad_all(cont, 0, 0);
@@ -36,8 +37,8 @@ SpoolmanPanel::SpoolmanPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_align(spool_table, LV_ALIGN_TOP_MID, 0, 5);
 
   lv_table_set_col_cnt(spool_table, 8);
-  auto screen_width = lv_disp_get_physical_hor_res(NULL);
-  auto scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
+  auto screen_width = lv_disp_get_hor_res(NULL);
+  auto scale = (double)lv_disp_get_hor_res(NULL) / 800.0;
   lv_table_set_col_width(spool_table, 0, 64 * scale); // id
   lv_table_set_col_width(spool_table, 3, 50 * scale); // color
   lv_table_set_col_width(spool_table, 6, 60 * scale); // set active
@@ -133,7 +134,7 @@ void SpoolmanPanel::init() {
 
 void SpoolmanPanel::foreground() {
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "Spoolman");
 }
 
 void SpoolmanPanel::populate_spools(std::vector<json> &sorted_spools) {
@@ -232,7 +233,7 @@ void SpoolmanPanel::handle_callback(lv_event_t *event) {
   lv_obj_t *btn = lv_event_get_current_target(event);
   if (btn == back_btn.get_container()) {
     spdlog::trace("spoolman back button pressed");
-    lv_obj_move_background(cont);
+    kspage::close(cont);
   } else if (btn == reload_btn.get_container()) {
     spdlog::trace("spoolman reload button pressed");
     init();

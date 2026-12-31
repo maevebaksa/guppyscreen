@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "led_panel.h"
 #include "state.h"
 #include "utils.h"
@@ -20,7 +21,7 @@ LedPanel::LedPanel(KWebSocketClient &websocket_client, std::mutex &lock)
     lv_obj_set_style_pad_all(ledpanel_cont, 0, 0);
     
     lv_obj_center(leds_cont);
-    lv_obj_set_size(leds_cont, lv_pct(80), lv_pct(100));
+    lv_obj_set_size(leds_cont, lv_pct(100), lv_pct(100));
     lv_obj_set_flex_flow(leds_cont, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(leds_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
@@ -112,13 +113,14 @@ void LedPanel::foreground() {
     }
   }
 
-  lv_obj_move_foreground(ledpanel_cont);
+  if (!lv_obj_get_child_cnt(leds_cont)) kspage::empty(leds_cont, "No lights configured");
+  kspage::open(ledpanel_cont, back_btn.get_container(), "Lighting");
 }
 
 void LedPanel::handle_callback(lv_event_t *event) {
   lv_obj_t *btn = lv_event_get_current_target(event);
   if (btn == back_btn.get_container()) {
-    lv_obj_move_background(ledpanel_cont);
+    kspage::close(ledpanel_cont);
   }
   else {
     spdlog::debug("Unknown action button pressed");

@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "panel_icons.h"
 #include "homing_panel.h"
 #include "state.h"
@@ -38,13 +39,13 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   , motoroff_btn(homing_cont, &motor_off_img, "Motor Off", &HomingPanel::_handle_callback, this)
   , back_btn(homing_cont, &back, "Back", &HomingPanel::_handle_callback, this)
   , distance_selector(homing_cont, "Move Distance (mm)",
-		     {"0.1", "0.5", "1", "5", "10", "25", "50", ""}, 2, 76, 12, &HomingPanel::_handle_selector_cb, this)
+		     {"0.1", "0.5", "1", "5", "10", "25", "50", ""}, 2, 96, 12, &HomingPanel::_handle_selector_cb, this)
 {
   lv_obj_clear_flag(homing_cont, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_height(homing_cont, lv_pct(100));
   lv_obj_set_width(homing_cont, lv_pct(100));
 
-  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(4), LV_GRID_FR(4), LV_GRID_FR(3), LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t grid_main_row_dsc[] = {0, LV_GRID_FR(4), LV_GRID_FR(4), LV_GRID_FR(3), LV_GRID_TEMPLATE_LAST};
   static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
     LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
 
@@ -52,9 +53,6 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
 
   lv_obj_set_style_pad_all(homing_cont, 6, 0);
   lv_obj_set_style_pad_gap(homing_cont, 6, 0);
-  auto *heading = lv_label_create(homing_cont);
-  lv_label_set_text(heading, "Move");
-  lv_obj_set_grid_cell(heading, LV_GRID_ALIGN_START, 0, 2, LV_GRID_ALIGN_CENTER, 0, 1);
   // row 1
   lv_obj_set_grid_cell(home_all_btn.get_container(), LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
   lv_obj_set_grid_cell(y_up_btn.get_container(), LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
@@ -69,7 +67,7 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   lv_obj_set_grid_cell(z_down_btn.get_container(), LV_GRID_ALIGN_STRETCH, 3, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
   lv_obj_set_grid_cell(motoroff_btn.get_container(), LV_GRID_ALIGN_STRETCH, 4, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
     
-  lv_obj_set_grid_cell(distance_selector.get_container(), LV_GRID_ALIGN_CENTER, 0, 4, LV_GRID_ALIGN_CENTER, 3, 1);
+  lv_obj_set_grid_cell(distance_selector.get_container(), LV_GRID_ALIGN_CENTER, 0, 5, LV_GRID_ALIGN_CENTER, 3, 1);
 
   lv_obj_set_grid_cell(back_btn.get_container(), LV_GRID_ALIGN_STRETCH, 4, 1, LV_GRID_ALIGN_STRETCH, 3, 1);
 
@@ -162,7 +160,7 @@ void HomingPanel::foreground() {
     z_down_btn.set_image(&panel_icons::z_farther);
   }
 
-  lv_obj_move_foreground(homing_cont);
+  kspage::open(homing_cont, back_btn.get_container(), "Move");
 }
 
 void HomingPanel::handle_callback(lv_event_t *event) {
@@ -221,7 +219,7 @@ void HomingPanel::handle_callback(lv_event_t *event) {
     ws.gcode_script("M84");
 
   } else if (btn == back_btn.get_container()) {
-    lv_obj_move_background(homing_cont);
+    kspage::close(homing_cont);
   }
   else {
     spdlog::debug("Unknown action button pressed");

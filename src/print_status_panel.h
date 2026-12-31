@@ -60,6 +60,10 @@ class PrintStatusPanel : public NotifyConsumer {
   lv_obj_t *progress_bar;
   lv_obj_t *progress_label;
   lv_obj_t *detail_cont;
+  lv_obj_t *filename_label, *job_state;
+  int nozzle_now = -1, bed_now = -1;
+  void temperatures();
+  void set_state(const std::string &state);
 
   ImageLabel extruder_temp;
   ImageLabel bed_temp;

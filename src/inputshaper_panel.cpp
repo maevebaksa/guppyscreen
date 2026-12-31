@@ -1,3 +1,4 @@
+#include "ks_page.h"
 #include "inputshaper_panel.h"
 #include "state.h"
 #include "utils.h"
@@ -77,7 +78,7 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   , ximage_fullsized(false)
   , yimage_fullsized(false)
 {
-  lv_obj_move_background(cont);
+  kspage::close(cont);
 
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);  
   lv_obj_set_size(cont, LV_PCT(100), LV_PCT(100));
@@ -151,7 +152,7 @@ InputShaperPanel::InputShaperPanel(KWebSocketClient &c, std::mutex &l)
   lv_obj_clear_flag(switch_cont, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_style_pad_all(switch_cont, 0, 0);
 
-  auto scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
+  auto scale = (double)lv_disp_get_hor_res(NULL) / 800.0;
 
   // controls
   lv_obj_set_flex_flow(xcontrol, LV_FLEX_FLOW_ROW_WRAP);
@@ -285,7 +286,7 @@ void InputShaperPanel::foreground() {
     }
   }
   
-  lv_obj_move_foreground(cont);
+  kspage::open(cont, back_btn.get_container(), "Input Shaper");
 }
 
 
@@ -346,7 +347,7 @@ void InputShaperPanel::handle_callback(lv_event_t *event) {
 				xhz, xbuf, yhz, ybuf));
 
   } else if (btn == back_btn.get_container()) {
-    lv_obj_move_background(cont);
+    kspage::close(cont);
   } else if (btn == emergency_btn.get_container()) {
     ws.send_jsonrpc("printer.emergency_stop");
   }
@@ -422,8 +423,8 @@ void InputShaperPanel::handle_macro_response(json &j) {
 
     } else if ("// Resonances data written to " Y_DATA " file" == resp) {
       auto config_root = KUtils::get_root_path("config");
-      auto screen_width = (double)lv_disp_get_physical_hor_res(NULL) / 100.0;
-      auto screen_height = (double)lv_disp_get_physical_ver_res(NULL) / 100.0;
+      auto screen_width = (double)lv_disp_get_hor_res(NULL) / 100.0;
+      auto screen_height = (double)lv_disp_get_ver_res(NULL) / 100.0;
       auto png_path = fmt::format("{}/{}", config_root.length() > 0 ? config_root : "/tmp" , Y_PNG);
       std::string arg = graph_requested
 	? fmt::format("{} -o {} -w {} -l {}", Y_DATA, png_path, screen_width, screen_height)
@@ -433,8 +434,8 @@ void InputShaperPanel::handle_macro_response(json &j) {
 
     } else if ("// Resonances data written to " X_DATA " file" == resp) {
       auto config_root = KUtils::get_root_path("config");
-      auto screen_width = (double)lv_disp_get_physical_hor_res(NULL) / 100.0;
-      auto screen_height = (double)lv_disp_get_physical_ver_res(NULL) / 100.0;
+      auto screen_width = (double)lv_disp_get_hor_res(NULL) / 100.0;
+      auto screen_height = (double)lv_disp_get_ver_res(NULL) / 100.0;
       auto png_path = fmt::format("{}/{}", config_root.length() > 0 ? config_root : "/tmp" , X_PNG);
       std::string arg = graph_requested
 	? fmt::format("{} -o {} -w {} -l {}", X_DATA, png_path, screen_width, screen_height)
