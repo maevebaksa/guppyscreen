@@ -48,11 +48,11 @@ case "$arch" in mips|mipsel) ;; *) fail "Expected a MIPS printer";; esac
 case "$size" in 480,800|480,1600|480,2400) ;; *) fail "Unexpected display size for the rotated build";; esac
 [ -x "$svc" ] && [ -x "$d/guppyscreen" ] && [ -s "$d/guppyconfig.json" ] || fail "Standard GuppyScreen installation not found"
 [ ! -L "$d/guppyscreen" ] && [ ! -L "$d/guppyconfig.json" ] || fail "Custom symlinks detected"
-for cmd in jq curl pidof mktemp tar dd od; do
+for cmd in jq wget pidof mktemp tar dd od; do
     command -v "$cmd" >/dev/null || fail "$cmd is required"
 done
 idle() {
-    state=$(curl -fsS --max-time 6 'http://127.0.0.1:7125/printer/objects/query?print_stats&idle_timeout' | jq -r '.result.status | [.print_stats.state,.idle_timeout.state] | join("/")')
+    state=$(wget -q -O - 'http://127.0.0.1:7125/printer/objects/query?print_stats&idle_timeout' | jq -r '.result.status | [.print_stats.state,.idle_timeout.state] | join("/")')
     echo "Moonraker print/idle state: $state"
     case "$state" in standby/Idle|complete/Idle|cancelled/Idle|standby/Ready|complete/Ready|cancelled/Ready) ;; *) fail "Printer busy, paused or unavailable";; esac
 }
@@ -68,7 +68,7 @@ stage=$(mktemp -d "$base/stage.XXXXXX")
 if [ "$mode" = install ]; then
     pkg="$stage/nightly.tar.gz"
     echo "Fetching Maeve's full-size MIPS build..."
-    curl -fSL --retry 2 --connect-timeout 15 --max-time 180 "$url" -o "$pkg" ||
+    wget -O "$pkg" "$url" ||
         fail "Fork nightly unavailable. Check https://github.com/maevebaksa/guppyscreen/actions and the printer's internet connection."
     # Extract only the executable, theme and metadata. Never run bundled installers.
     mkdir -p "$stage/guppyscreen/themes"
