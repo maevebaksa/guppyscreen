@@ -14,6 +14,16 @@ The screenshot is the compiled client connected to simulated Moonraker data. The
 - **Replacement DSI screen like the guide** — use regular KlipperScreen on the Pi, or run the SDL build below in a local graphical session. No Pico is needed.
 - **Existing Linux touch display** — use the SDL client in an X session or adapt GuppyScreen's existing framebuffer targets. Only the Linux SDL build has been exercised for this fork.
 
+## Ender-3 V3 with GuppyScreen already installed
+
+Experimental full-size rotated MIPS build. Wait for [guppy build](https://github.com/maevebaksa/guppyscreen/actions/workflows/build.yml) to publish the [nightly archive](https://github.com/maevebaksa/guppyscreen/releases/tag/nightly). With the printer idle, run over SSH as root:
+
+```sh
+wget -O /tmp/guppy.sh https://raw.githubusercontent.com/maevebaksa/guppyscreen/main/install-ender3v3.sh && sh /tmp/guppy.sh
+```
+
+Use `sh /tmp/guppy.sh rollback` to restore the last pre-install backup. Verify touch orientation and temperature readings before printing. The existing upstream updater may overwrite this fork.
+
 ## Build on Debian or Raspberry Pi OS
 
 These commands build the fork, including the pinned LVGL dependencies. The original installers and updater fetch upstream binaries and will not install this interface. Use a fresh checkout to keep the changes separate from an existing installation.
