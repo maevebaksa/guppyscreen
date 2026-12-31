@@ -442,7 +442,7 @@ void BedMeshPanel::mesh_draw_cb(lv_event_t *e) {
     d.bg_color=lv_color_mix(lv_color_hex(z<0?0x0000ff:0xff0000),lv_color_white(),weight);
     lv_draw_rect(ctx,&d,&cell);
     if (width/nc>=32 && height/nr>=14) {
-      auto value=fmt::format("{:.2f}",z);
+      auto value=fmt::format("{:.2f}",std::abs(z)<0.005?0.0:z);
       text(cell,value.c_str(),width/nc>=44 && height/nr>=21?&lv_font_montserrat_14:&lv_font_montserrat_10,0x000000);
     }
   }

@@ -2,6 +2,8 @@
 #define __IMAGE_LABEL_H__
 
 #include "lvgl/lvgl.h"
+#include "job_icons.h"
+#include <memory>
 
 class ImageLabel {
  public:
@@ -31,6 +33,12 @@ class ImageLabel {
 
  private:
   lv_obj_t *cont;
+#ifdef GUPPY_SMALL_SCREEN
+  using RowIcon=jobicons::Mask<17>;
+#else
+  using RowIcon=jobicons::Mask<27>;
+#endif
+  std::unique_ptr<RowIcon> row_icon;
   lv_obj_t *image;
   lv_obj_t *label;
   

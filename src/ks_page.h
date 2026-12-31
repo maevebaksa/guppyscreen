@@ -60,6 +60,10 @@ inline bool back() {
   if (!stack.empty() && stack.back().body == top.body) close(top.body);
   return true;
 }
+inline void set_title(lv_obj_t *body,const char *title) {
+  auto *frame=lv_obj_get_parent(body);
+  if (frame!=lv_scr_act()) lv_label_set_text(lv_obj_get_child(frame,2),title);
+}
 inline void open(lv_obj_t *body, lv_obj_t *back_button, const char *title) {
   auto *frame = lv_obj_get_parent(body);
   if (frame == lv_scr_act()) {
@@ -86,6 +90,7 @@ inline void open(lv_obj_t *body, lv_obj_t *back_button, const char *title) {
     lv_obj_align(body, LV_ALIGN_BOTTOM_MID, 0, 0);
     lv_obj_add_flag(back_button, LV_OBJ_FLAG_HIDDEN);
   }
+  set_title(body,title);
   stack.erase(std::remove_if(stack.begin(), stack.end(), [body](const Page &p){return p.body==body;}),stack.end());
   stack.push_back({body,frame,back_button,lv_obj_get_child(frame,0),lv_obj_get_child(frame,1)});
   tick();

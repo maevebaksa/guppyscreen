@@ -162,6 +162,7 @@ void MainPanel::create_panel() {
   lv_obj_set_style_pad_all(setting_tab, 0, 0);
 
   create_main(main_tab);
+  print_status_panel.open_fans = [this]() { fan_panel.foreground(); };
   print_status_panel.open_settings = [this]() {
     while (kspage::back()) {}
     navigate(Settings);

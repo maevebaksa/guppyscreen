@@ -551,4 +551,34 @@ inline const uint8_t fan_on_a[] = {
 inline const lv_img_dsc_t fan_on = []{ lv_img_dsc_t d{};
   d.header.cf=LV_IMG_CF_ALPHA_8BIT; d.header.w=48; d.header.h=48;
   d.data_size=sizeof(fan_on_a); d.data=fan_on_a; return d; }();
+
+// LVGL's transform path does not support alpha-only images. Scale a mask
+// once before passing it to lv_img. The panel set uses packed 4-bit masks.
+template<int Size> struct Mask {
+  uint8_t pixels[Size*Size];
+  lv_img_dsc_t image{};
+  explicit Mask(const lv_img_dsc_t &src) {
+    image.header.cf=LV_IMG_CF_ALPHA_8BIT;
+    image.header.w=image.header.h=Size;
+    image.data_size=sizeof(pixels);
+    image.data=pixels;
+    for(int y=0;y<Size;++y) for(int x=0;x<Size;++x) {
+      const int sx=x*(src.header.w-1)*256/(Size-1);
+      const int sy=y*(src.header.h-1)*256/(Size-1);
+      const int ix=sx>>8, iy=sy>>8, u=sx&255, v=sy&255;
+      const int jx=ix+(ix+1<int(src.header.w)), jy=iy+(iy+1<int(src.header.h));
+      auto alpha=[&](int i,int j)->int {
+        if(src.header.cf==LV_IMG_CF_ALPHA_4BIT) {
+          int b=src.data[j*((src.header.w+1)/2)+i/2];
+          return (i%2?b&15:b>>4)*17;
+        }
+        return src.data[j*src.header.w+i];
+      };
+      auto sample=[&](int j) {
+        return alpha(ix,j)*(256-u)+alpha(jx,j)*u;
+      };
+      pixels[y*Size+x]=(sample(iy)*(256-v)+sample(jy)*v+32768)>>16;
+    }
+  }
+};
 }

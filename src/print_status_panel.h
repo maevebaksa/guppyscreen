@@ -21,7 +21,7 @@ class PrintStatusPanel : public NotifyConsumer {
   ~PrintStatusPanel();
 
   void init(json &fans);
-  std::function<void()> open_settings;
+  std::function<void()> open_settings, open_fans;
   void reset();
   void populate();
   void foreground();
@@ -64,6 +64,12 @@ class PrintStatusPanel : public NotifyConsumer {
   lv_obj_t *progress_label;
   lv_obj_t *detail_cont;
   lv_obj_t *filename_label, *job_state, *file_icon;
+  std::string state_title="Standby",layer_text="--";
+  lv_obj_t *more_info,*details_label,*return_btn;
+  enum class Info { Summary, Motion, Extrusion, Time };
+  Info info_view=Info::Summary;
+  void show_info(Info page);
+  void refresh_metrics();
   int nozzle_now = -1, bed_now = -1;
   void temperatures();
   void set_state(const std::string &state);
@@ -73,7 +79,6 @@ class PrintStatusPanel : public NotifyConsumer {
   ImageLabel print_speed;
   ImageLabel z_offset;
   ImageLabel flow_rate;
-  ImageLabel layers;
   ImageLabel fan0;
   ImageLabel elapsed;
   /* ImageLabel fan1; */

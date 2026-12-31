@@ -16,7 +16,6 @@ LV_IMG_DECLARE(hourglass);
 LV_IMG_DECLARE(bed);
 LV_IMG_DECLARE(home_z);
 LV_IMG_DECLARE(fan);
-LV_IMG_DECLARE(layers_img);
 
 LV_IMG_DECLARE(fine_tune_img);
 LV_IMG_DECLARE(pause_img);
@@ -63,8 +62,7 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
   , bed_temp(detail_cont, &bed, 100, "--")
   , print_speed(detail_cont, &speed_up_img, 100, "0 mm/s")
   , z_offset(detail_cont, &home_z, 100, "0.0 mm")
-  , flow_rate(detail_cont, &extrude, 100, "0.0 mm³/s")
-  , layers(detail_cont, &layers_img, 100, "...")
+  , flow_rate(detail_cont, &extrude, 100, "0.0 mm3/s")
   , fan0(detail_cont, &fan, 100, "0%")
   , elapsed(detail_cont, &clock_img, 100, "0s")
   , time_left(detail_cont, &hourglass, 100, "...")
@@ -84,7 +82,7 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
   static lv_coord_t cols[] = {LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_TEMPLATE_LAST};
   lv_obj_set_grid_dsc_array(detail_cont,cols,rows);
   lv_obj_set_style_pad_all(detail_cont,0,0);
-  lv_obj_set_style_pad_gap(detail_cont,0,0);
+  lv_obj_set_style_pad_gap(detail_cont,3,0);
   lv_obj_clear_flag(detail_cont,LV_OBJ_FLAG_SCROLLABLE);
   auto metric = [](ImageLabel &item, const lv_img_dsc_t *icon, int x, int y, int span=1) {
     item.icon_row(icon);
@@ -119,21 +117,46 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
   lv_obj_set_width(filename_label,LV_PCT(98));
   lv_label_set_long_mode(filename_label,LV_LABEL_LONG_DOT);
   lv_obj_set_style_text_font(filename_label,small?&lv_font_montserrat_14:&lv_font_montserrat_20,0);
-  lv_obj_align(filename_label,LV_ALIGN_LEFT_MID,0,small?-9:-15);
+  lv_obj_align(filename_label,LV_ALIGN_LEFT_MID,0,0);
   job_state=lv_label_create(file_box);
-  lv_label_set_text(job_state,"Ready");
+  lv_label_set_text(job_state,"");
+  lv_obj_set_width(job_state,LV_PCT(96));
+  lv_label_set_long_mode(job_state,LV_LABEL_LONG_DOT);
   lv_obj_align(job_state,LV_ALIGN_LEFT_MID,0,small?9:15);
-  lv_obj_set_parent(layers.get_container(),file_box);
-  lv_obj_set_size(layers.get_container(),LV_PCT(48),LV_PCT(45));
-  layers.icon_row(&ks::printer);
-  lv_obj_align(layers.get_container(),LV_ALIGN_RIGHT_MID,0,small?9:15);
+  more_info=lv_obj_create(status_cont);
+  cell(more_info,2,2,1);
+  lv_obj_set_style_pad_all(more_info,0,0);
+  lv_obj_add_flag(more_info,LV_OBJ_FLAG_HIDDEN);
+  return_btn=lv_btn_create(more_info);
+  lv_obj_set_size(return_btn,LV_PCT(17),LV_PCT(100));
+  lv_obj_align(return_btn,LV_ALIGN_LEFT_MID,0,0);
+  auto *arrow=lv_img_create(return_btn);
+  lv_img_set_src(arrow,&ks::back);
+  lv_obj_set_style_img_recolor(arrow,lv_color_white(),0);
+  lv_obj_set_style_img_recolor_opa(arrow,LV_OPA_COVER,0);
+  lv_obj_center(arrow);
+  details_label=lv_label_create(more_info);
+  lv_obj_set_width(details_label,LV_PCT(80));
+  lv_obj_set_style_text_line_space(details_label,small?4:12,0);
+  lv_obj_set_style_text_font(details_label,small?&lv_font_montserrat_10:&lv_font_montserrat_16,0);
+  lv_obj_align(details_label,LV_ALIGN_RIGHT_MID,0,0);
+  lv_obj_add_event_cb(return_btn,_handle_callback,LV_EVENT_CLICKED,this);
+  for(auto *item : {&print_speed,&z_offset,&flow_rate,&fan0,&elapsed,&time_left}) {
+    lv_obj_add_flag(item->get_container(),LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(item->get_container(),_handle_callback,LV_EVENT_CLICKED,this);
+    lv_obj_set_style_bg_color(item->get_container(),lv_color_hex(0x324a5e),LV_STATE_PRESSED);
+  }
   for (auto *obj : {thumbnail_cont,pbar_cont}) {
     lv_obj_clear_flag(obj,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_pad_all(obj,0,0);
   }
   file_icon=lv_img_create(thumbnail_cont);
-  lv_img_set_src(file_icon,&jobicons::file);
-  lv_img_set_zoom(file_icon,small?500:870);
+#ifdef GUPPY_SMALL_SCREEN
+  static jobicons::Mask<78> document(jobicons::file);
+#else
+  static jobicons::Mask<150> document(jobicons::file);
+#endif
+  lv_img_set_src(file_icon,&document.image);
   lv_obj_set_style_img_recolor(file_icon,lv_color_white(),0);
   lv_obj_set_style_img_recolor_opa(file_icon,LV_OPA_COVER,0);
   lv_obj_center(file_icon);
@@ -185,8 +208,8 @@ PrintStatusPanel::~PrintStatusPanel() {
 }
 
 void PrintStatusPanel::foreground() {
-  // populate();
-  kspage::open(status_cont, back_btn.get_container(), "Print Status");
+  show_info(Info::Summary);
+  kspage::open(status_cont, back_btn.get_container(), state_title.c_str());
 }
 
 void PrintStatusPanel::background() {
@@ -197,7 +220,7 @@ void PrintStatusPanel::reset() {
   lv_arc_set_value(progress_bar, 0);
   lv_label_set_text(progress_label, "0%");
   print_speed.update_label("0 mm/s");
-  flow_rate.update_label("0.0 mm³/s");
+  flow_rate.update_label("0.0 mm3/s");
   elapsed.update_label("0s");
   time_left.update_label("...");
   estimated_time_s = 0;
@@ -212,6 +235,7 @@ void PrintStatusPanel::reset() {
   lv_obj_clear_flag(file_icon,LV_OBJ_FLAG_HIDDEN);
   lv_obj_center(progress_label);
   lv_label_set_text(filename_label,"");
+  layer_text="--";
   current_file = nullptr;
   // free src
   lv_img_set_src(thumbnail, NULL);
@@ -267,7 +291,7 @@ void PrintStatusPanel::populate() {
   json& printfile = s->get_data("/printer_state/print_stats/filename"_json_pointer);
   if (!printfile.is_null()) {
     const std::string fname = printfile.template get<std::string>();
-    lv_label_set_text(filename_label, fname.c_str());
+    lv_label_set_text(filename_label, fname.substr(0,fname.find_last_of('.')).c_str());
     if (fname.length() > 0) {
       json fname_input = {{"filename", fname }};
       ws.send_jsonrpc("server.files.metadata", fname_input,
@@ -299,8 +323,7 @@ void PrintStatusPanel::populate() {
   update_layers(info);
   int duration=read("/printer_state/print_stats/print_duration");
   if(duration>=0) update_time_progress(duration);
-  int speed=read("/printer_state/motion_report/live_velocity");
-  if(speed>=0) print_speed.update_label(fmt::format("{} mm/s",speed).c_str());
+  refresh_metrics();
   // progress percentage
   auto v = s->get_data("/printer_state/virtual_sdcard/progress"_json_pointer);
   if (!v.is_null()) {
@@ -310,11 +333,6 @@ void PrintStatusPanel::populate() {
     mini_print_status.update_progress(new_value);
   }
 
-  v = s->get_data(
-      "/printer_state/gcode_move/homing_origin/2"_json_pointer);
-  if (!v.is_null()) {
-    z_offset.update_label(fmt::format("{:.5} mm", v.template get<double>()).c_str());
-  }
 }
 
 void PrintStatusPanel::handle_metadata(const std::string &gcode_file, json &j) {
@@ -395,19 +413,6 @@ void PrintStatusPanel::consume(json &j) {
   if(v.is_number()) bed_now=v.get<int>();
   temperatures();
 
-  // speed
-  auto speed = j["/params/0/motion_report/live_velocity"_json_pointer];
-  if (!speed.is_null()) {
-    int s = static_cast<int>(speed.template get<double>());
-    print_speed.update_label((std::to_string(s) + " mm/s").c_str());
-  }
-  
-  // zoffset
-  v = j["/params/0/gcode_move/homing_origin/2"_json_pointer];
-  if (!v.is_null()) {
-    z_offset.update_label(fmt::format("{:.5} mm", v.template get<double>()).c_str());
-  }
-
   std::vector<std::string> values;
   for (auto &f : fan_speeds) {
     std::string fan_name = f.first;
@@ -445,11 +450,6 @@ void PrintStatusPanel::consume(json &j) {
     mini_print_status.update_progress(new_value);
   }
 
-  v = j["/params/0/motion_report/live_extruder_velocity"_json_pointer];
-  if (!v.is_null()) {
-    double flow = pi() / 4 * std::pow(filament_diameter, 2) * v.template get<double>();
-    flow_rate.update_label(fmt::format("{:.1f} mm³/s", flow > 0.0 ? flow : 0.0).c_str());
-  }
 
   v = j["/params/0/pause_resume/is_paused"_json_pointer];
   if (!v.is_null()) {
@@ -473,6 +473,7 @@ void PrintStatusPanel::consume(json &j) {
   // layers
   v = j["/params/0/print_stats/info"_json_pointer];
   if (!v.is_null()) update_layers(v);
+  refresh_metrics();
 }
 
 void PrintStatusPanel::handle_callback(lv_event_t *event) {
@@ -491,6 +492,16 @@ void PrintStatusPanel::handle_callback(lv_event_t *event) {
     resume_btn.disable();
   } else if (btn == cancel_btn.get_container()) {
     ws.send_jsonrpc("printer.print.cancel");
+  } else if(btn==return_btn) {
+    show_info(Info::Summary);
+  } else if(btn==print_speed.get_container() || btn==z_offset.get_container()) {
+    show_info(Info::Motion);
+  } else if(btn==flow_rate.get_container()) {
+    show_info(Info::Extrusion);
+  } else if(btn==elapsed.get_container() || btn==time_left.get_container()) {
+    show_info(Info::Time);
+  } else if(btn==fan0.get_container()) {
+    if(open_fans) open_fans();
   } else if (btn == settings_btn.get_container()) {
     if (open_settings) open_settings();
   } else if (btn == finetune_btn.get_container()) {
@@ -516,7 +527,7 @@ void PrintStatusPanel::update_time_progress(uint32_t time_passed) {
 
 void PrintStatusPanel::update_layers(json &info) {
   const int n=current_layer(info), total=max_layer(info);
-  layers.update_label(total>0 ? fmt::format("{} / {}",n,total).c_str() : n>0 ? std::to_string(n).c_str() : "--");
+  layer_text=total>0 ? fmt::format("{} / {}",n,total) : n>0 ? std::to_string(n) : "--";
 }
 
 int PrintStatusPanel::max_layer(json &info) {
@@ -597,6 +608,56 @@ void PrintStatusPanel::set_state(const std::string &state) {
   mini_print_status.update_status(state);
   std::string label=state;
   if (!label.empty() && label[0]>='a' && label[0]<='z') label[0]-=32;
-  lv_label_set_text(job_state,label.c_str());
+  state_title=label;
+  kspage::set_title(status_cont,state_title.c_str());
   lv_obj_set_style_text_color(job_state,lv_color_white(),0);
+}
+
+void PrintStatusPanel::show_info(Info page) {
+  info_view=page;
+  bool summary=page==Info::Summary;
+  lv_obj_add_flag(summary?more_info:detail_cont,LV_OBJ_FLAG_HIDDEN);
+  lv_obj_clear_flag(summary?detail_cont:more_info,LV_OBJ_FLAG_HIDDEN);
+  refresh_metrics();
+}
+
+void PrintStatusPanel::refresh_metrics() {
+  auto *s=State::get_instance();
+  auto number=[s](const char *path,double fallback=0.0) {
+    const auto &value=s->get_data(json::json_pointer(path));
+    return value.is_number()?value.get<double>():fallback;
+  };
+  double speed=number("/printer_state/motion_report/live_velocity");
+  double factor=number("/printer_state/gcode_move/speed_factor",1.0);
+  double requested=number("/printer_state/gcode_move/speed")*factor/60;
+  double z=number("/printer_state/gcode_move/gcode_position/2");
+  double extrusion=number("/printer_state/gcode_move/extrude_factor",1.0);
+  double rate=pi()/4*filament_diameter*filament_diameter*std::max(0.0,number("/printer_state/motion_report/live_extruder_velocity"));
+  const auto &message=s->get_data("/printer_state/display_status/message"_json_pointer);
+  std::string msg=message.is_string()?message.get<std::string>():"";
+  if(msg!=lv_label_get_text(job_state)) {
+    lv_label_set_text(job_state,msg.c_str());
+    lv_obj_align(filename_label,LV_ALIGN_LEFT_MID,0,msg.empty()?0:-(lv_disp_get_ver_res(nullptr)/32));
+  }
+  if(info_view==Info::Summary) {
+    print_speed.update_label(fmt::format("{:.0f}% {:.0f} mm/s",factor*100,speed).c_str());
+    z_offset.update_label(fmt::format("Z: {:.2f} mm",z).c_str());
+    flow_rate.update_label(fmt::format("{:.0f}% {:.1f} mm3/s",extrusion*100,rate).c_str());
+    return;
+  }
+  std::string details;
+  if(info_view==Info::Motion) {
+    details=fmt::format("Speed     {:.0f} / {:.0f} mm/s\nAcceleration     {:.0f} mm/s²\nX {:.1f}   Y {:.1f}   Z {:.2f}\nZ offset     {:.3f} mm\nLayer     {}",
+      speed,requested,number("/printer_state/toolhead/max_accel"),number("/printer_state/gcode_move/gcode_position/0"),
+      number("/printer_state/gcode_move/gcode_position/1"),z,number("/printer_state/gcode_move/homing_origin/2"),layer_text);
+  } else if(info_view==Info::Extrusion) {
+    details=fmt::format("Flow     {:.0f}%\nFlowrate     {:.1f} mm3/s\nPressure Advance     {:.3f} s\nFilament used     {:.1f} mm",
+      extrusion*100,rate,number("/printer_state/extruder/pressure_advance"),number("/printer_state/print_stats/filament_used"));
+  } else {
+    uint32_t duration=number("/printer_state/print_stats/print_duration");
+    details=fmt::format("Elapsed     {}\nLeft     {}\nSlicer     {}",KUtils::eta_string(duration),
+      estimated_time_s>duration?KUtils::eta_string(estimated_time_s-duration):"--",
+      estimated_time_s?KUtils::eta_string(estimated_time_s):"--");
+  }
+  if(details!=lv_label_get_text(details_label)) lv_label_set_text(details_label,details.c_str());
 }
