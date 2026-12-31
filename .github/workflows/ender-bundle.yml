@@ -1,0 +1,62 @@
+name: Publish Ender SSH bundle
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ender-bundle.yml']
+  workflow_run:
+    workflows: ['guppy build']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: ender-bundle
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'maevebaksa/guppyscreen' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Select successful main build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow build.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          [[ "$run" =~ ^[0-9]+$ ]]
+          echo "id=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: guppyscreen
+          path: bundle
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.build.outputs.id }}
+      - name: Publish checksummed full-size MIPS archive for raw.githubusercontent.com
+        run: |
+          cp install-ender3v3.sh bundle/
+          cd bundle
+          tar -xOf guppyscreen.tar.gz ./guppyscreen/.version | jq -e '.asset_name=="guppyscreen.tar.gz"'
+          tar -xOf guppyscreen.tar.gz ./guppyscreen/themes/klipperscreen.json | jq -e 'type=="object"'
+          sha256sum guppyscreen.tar.gz > guppyscreen.sha256
+          cat guppyscreen.sha256
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/ender.index"
+          git read-tree --empty
+          git add -f guppyscreen.tar.gz guppyscreen.sha256 install-ender3v3.sh
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/ender-build; then
+            git fetch --depth=1 origin refs/heads/ender-build
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          commit=$(git commit-tree "$(git write-tree --prefix=bundle/)" "${parent[@]}" -m "Publish Ender bundle for run ${{ steps.build.outputs.id }}")
+          git push origin "$commit:refs/heads/ender-build"
+          echo "Published $commit"
