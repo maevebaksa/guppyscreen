@@ -2,6 +2,7 @@
 #include "lvgl/lvgl.h"
 #include <algorithm>
 #include <vector>
+#include <cstring>
 
 // The dashboard owns the four navigation buttons. A secondary page leaves
 // their screen area free and retains its original Back callback for cleanup.
@@ -9,10 +10,39 @@ namespace kspage {
 struct Page { lv_obj_t *body, *frame, *back, *temperatures, *clock; };
 inline std::vector<Page> stack;
 inline lv_obj_t *summary = nullptr, *time_label = nullptr;
+inline lv_obj_t *readout(lv_obj_t *parent,const lv_img_dsc_t *tool,const lv_img_dsc_t *second,const lv_img_dsc_t *bed) {
+  auto *bar=lv_obj_create(parent);
+  lv_obj_set_size(bar,LV_SIZE_CONTENT,lv_disp_get_ver_res(nullptr)/13);
+  lv_obj_set_style_pad_all(bar,0,0);
+  lv_obj_set_style_pad_column(bar,4,0);
+  lv_obj_set_flex_flow(bar,LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(bar,LV_FLEX_ALIGN_START,LV_FLEX_ALIGN_CENTER,LV_FLEX_ALIGN_CENTER);
+  lv_obj_clear_flag(bar,LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_CLICKABLE);
+  for (auto *src : {tool,second,bed}) {
+    auto *icon=lv_img_create(bar);
+    lv_img_set_src(icon,src);
+    lv_obj_set_style_img_recolor(icon,lv_color_white(),0);
+    lv_obj_set_style_img_recolor_opa(icon,LV_OPA_COVER,0);
+    auto *value=lv_label_create(bar);
+    lv_label_set_text(value,"");
+    lv_obj_add_flag(icon,LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(value,LV_OBJ_FLAG_HIDDEN);
+  }
+  return bar;
+}
+inline void reading(lv_obj_t *bar,int i,const char *value) {
+  auto *icon=lv_obj_get_child(bar,2*i), *label=lv_obj_get_child(bar,2*i+1);
+  if(std::strcmp(lv_label_get_text(label),value)==0) return;
+  lv_label_set_text(label,value);
+  for(auto *obj : {icon,label}) {
+    if(*value) lv_obj_clear_flag(obj,LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(obj,LV_OBJ_FLAG_HIDDEN);
+  }
+}
 inline void tick() {
   if (stack.empty() || !summary || !time_label) return;
   auto &p = stack.back();
-  lv_label_set_text(p.temperatures, lv_label_get_text(summary));
+  for(int i=0;i<3;++i) reading(p.temperatures,i,lv_label_get_text(lv_obj_get_child(summary,2*i+1)));
   lv_label_set_text(p.clock, lv_label_get_text(time_label));
 }
 inline void close(lv_obj_t *body) {
@@ -40,18 +70,17 @@ inline void open(lv_obj_t *body, lv_obj_t *back_button, const char *title) {
     lv_obj_set_style_pad_all(frame, 0, 0);
     lv_obj_set_style_bg_opa(frame, LV_OPA_COVER, 0);
     lv_obj_clear_flag(frame, LV_OBJ_FLAG_SCROLLABLE);
-    auto *readings = lv_label_create(frame);
+    auto src=[](int i){return static_cast<const lv_img_dsc_t*>(lv_img_get_src(lv_obj_get_child(summary,i)));};
+    auto *readings=readout(frame,src(0),src(2),src(4));
     auto *clock = lv_label_create(frame);
     auto *heading = lv_label_create(frame);
-    lv_obj_set_width(readings, LV_PCT(42));
-    lv_label_set_long_mode(readings, LV_LABEL_LONG_DOT);
-    lv_obj_align(readings, LV_ALIGN_TOP_LEFT, 6, 5);
-    lv_obj_align(clock, LV_ALIGN_TOP_RIGHT, -6, 5);
+    lv_obj_align(readings, LV_ALIGN_TOP_LEFT, 6, 0);
+    lv_obj_align(clock, LV_ALIGN_TOP_RIGHT, -6, 8);
     lv_label_set_text(heading, title);
     lv_obj_set_width(heading, LV_PCT(41));
     lv_label_set_long_mode(heading, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(heading, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(heading, LV_ALIGN_TOP_MID, w/10, 5);
+    lv_obj_align(heading, LV_ALIGN_TOP_MID, w/10, 8);
     lv_obj_set_parent(body, frame);
     lv_obj_set_size(body, LV_PCT(100), h-h/13);
     lv_obj_align(body, LV_ALIGN_BOTTOM_MID, 0, 0);

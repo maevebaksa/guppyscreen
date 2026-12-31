@@ -1,3 +1,5 @@
+#include "job_icons.h"
+#include "panel_icons.h"
 #include "ks_page.h"
 #include "finetune_panel.h"
 #include "state.h"
@@ -30,18 +32,18 @@ FineTunePanel::FineTunePanel(KWebSocketClient &websocket_client, std::mutex &l)
   , paup_btn(panel_cont, &pa_plus_img, "PA+", &FineTunePanel::_handle_pa, this)
   , padown_btn(panel_cont, &pa_minus_img, "PA-", &FineTunePanel::_handle_pa, this)
   , speed_reset_btn(panel_cont, &refresh_img, "Speed Reset", &FineTunePanel::_handle_speed, this)    
-  , speed_up_btn(panel_cont, &speed_up_img, "Speed+", &FineTunePanel::_handle_speed, this)
-  , speed_down_btn(panel_cont, &speed_down_img, "Speed-", &FineTunePanel::_handle_speed, this)
+  , speed_up_btn(panel_cont, &speed_up_img, "Speed +", &FineTunePanel::_handle_speed, this)
+  , speed_down_btn(panel_cont, &speed_down_img, "Speed -", &FineTunePanel::_handle_speed, this)
   , flow_reset_btn(panel_cont, &refresh_img, "Flow Reset", &FineTunePanel::_handle_flow, this)
-  , flow_up_btn(panel_cont, &flow_up_img, "Flow+", &FineTunePanel::_handle_flow, this)
-  , flow_down_btn(panel_cont, &flow_down_img, "Flow-", &FineTunePanel::_handle_flow, this)
+  , flow_up_btn(panel_cont, &flow_up_img, "Extrusion +", &FineTunePanel::_handle_flow, this)
+  , flow_down_btn(panel_cont, &flow_down_img, "Extrusion -", &FineTunePanel::_handle_flow, this)
   , back_btn(panel_cont, &back, "Back", &FineTunePanel::_handle_callback, this)
-  , zoffset_selector(panel_cont, "Z / PA Step",
-		     {"0.01", "0.05", "0.10", ""}, 0, 38, 15, &FineTunePanel::_handle_callback, this)
-  , multipler_selector(panel_cont, "Speed / Flow Step (%)",
-		       {"1", "5", "10", "25", ""}, 0, 38, 15, &FineTunePanel::_handle_callback, this)
+  , zoffset_selector(panel_cont, "", {"0.01","0.05","0.10",""},0,25,12,&FineTunePanel::_handle_callback,this)
+  , multipler_selector(panel_cont, "", {"1%","5%","10%","25%",""},0,25,12,&FineTunePanel::_handle_callback,this)
+  , flow_selector(panel_cont, "", {"1%","5%","10%","25%",""},0,25,12,&FineTunePanel::_handle_callback,this)
+  , advance_selector(panel_cont, "", {"0.01","0.05","0.10",""},0,25,12,&FineTunePanel::_handle_callback,this)
   , z_offset(values_cont, &home_z, 150, 100, 15, "0.0 mm")
-  , pa(values_cont, &pa_plus_img, 150, 100, 15, "0.0 mm/s")
+  , pa(values_cont, &pa_plus_img, 150, 100, 15, "0.0 s")
   , speed_factor(values_cont, &speed_up_img, 150, 100, 15 ,"100%")
   , flow_factor(values_cont, &flow_up_img, 150, 100, 15, "100%")
 {
@@ -52,52 +54,33 @@ FineTunePanel::FineTunePanel(KWebSocketClient &websocket_client, std::mutex &l)
 
   lv_obj_set_style_pad_all(panel_cont, 4, 0);
   lv_obj_set_style_pad_gap(panel_cont, 4, 0);
-  z_offset.caption("Z Offset", 0xed6500);
-  pa.caption("Advance", 0xb10080);
-  speed_factor.caption("Speed", 0x009384);
-  flow_factor.caption("Flow", 0xa7e100);
-  for (auto *metric : {&z_offset, &pa, &speed_factor, &flow_factor}) {
-    lv_obj_set_size(metric->get_container(), LV_PCT(100), 1);
-    lv_obj_set_flex_grow(metric->get_container(), 1);
-  }
-  lv_obj_clear_flag(values_cont, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(values_cont, 0, 0);
-  lv_obj_set_flex_flow(values_cont, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_flex_align(values_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-
-  static lv_coord_t grid_main_row_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
-    LV_GRID_TEMPLATE_LAST};
-  static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
-    LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
-
-  lv_obj_set_grid_dsc_array(panel_cont, grid_main_col_dsc, grid_main_row_dsc);
-
-  // col 1
-  lv_obj_set_grid_cell(zreset_btn.get_container(), LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 0, 1);
-  lv_obj_set_grid_cell(zup_btn.get_container(), LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_grid_cell(zdown_btn.get_container(), LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
-  lv_obj_set_grid_cell(zoffset_selector.get_container(), LV_GRID_ALIGN_CENTER, 0, 2, LV_GRID_ALIGN_CENTER, 3, 1);
-
-  // col 2
-  lv_obj_set_grid_cell(pareset_btn.get_container(), LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 0, 1);
-  lv_obj_set_grid_cell(paup_btn.get_container(), LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_grid_cell(padown_btn.get_container(), LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
-  
-  // col 3
-  lv_obj_set_grid_cell(speed_reset_btn.get_container(), LV_GRID_ALIGN_STRETCH, 2, 1, LV_GRID_ALIGN_STRETCH, 0, 1);
-  lv_obj_set_grid_cell(speed_up_btn.get_container(), LV_GRID_ALIGN_STRETCH, 2, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_grid_cell(speed_down_btn.get_container(), LV_GRID_ALIGN_STRETCH, 2, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
-  lv_obj_set_grid_cell(multipler_selector.get_container(), LV_GRID_ALIGN_CENTER, 2, 2, LV_GRID_ALIGN_CENTER, 3, 1);  
-
-  // col 4
-  lv_obj_set_grid_cell(flow_reset_btn.get_container(), LV_GRID_ALIGN_STRETCH, 3, 1, LV_GRID_ALIGN_STRETCH, 0, 1);
-  lv_obj_set_grid_cell(flow_up_btn.get_container(), LV_GRID_ALIGN_STRETCH, 3, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_grid_cell(flow_down_btn.get_container(), LV_GRID_ALIGN_STRETCH, 3, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
-
-  // col 5
-  lv_obj_set_grid_cell(values_cont, LV_GRID_ALIGN_STRETCH, 4, 1, LV_GRID_ALIGN_STRETCH, 0, 4);  
-  lv_obj_set_grid_cell(back_btn.get_container(), LV_GRID_ALIGN_STRETCH, 4, 1, LV_GRID_ALIGN_STRETCH, 3, 1);
-
+  static lv_coord_t rows[] = {LV_GRID_FR(2),LV_GRID_FR(3),LV_GRID_FR(3),LV_GRID_FR(2),LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t cols[] = {LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_TEMPLATE_LAST};
+  lv_obj_set_grid_dsc_array(panel_cont,cols,rows);
+  lv_obj_add_flag(values_cont,LV_OBJ_FLAG_HIDDEN);
+  back_btn.hide();
+  auto column=[](int x,uint32_t color,ButtonContainer &reset,ImageLabel &value,ButtonContainer &plus,ButtonContainer &minus,Selector &steps) {
+    int y=0;
+    for(auto *key : {&reset,&plus,&minus}) {
+      lv_obj_set_grid_cell(key->get_container(),LV_GRID_ALIGN_STRETCH,x,1,LV_GRID_ALIGN_STRETCH,y++,1);
+      lv_obj_set_style_border_color(key->get_container(),lv_color_hex(color),0);
+    }
+    auto *box=reset.get_container();
+    lv_obj_add_flag(reset.get_button(),LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(lv_obj_get_child(box,1),LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_parent(value.get_container(),box);
+    lv_obj_set_size(value.get_container(),LV_PCT(100),LV_PCT(100));
+    lv_obj_clear_flag(value.get_container(),LV_OBJ_FLAG_CLICKABLE);
+    value.icon_row(&panel_icons::refresh);
+    lv_obj_set_grid_cell(steps.get_container(),LV_GRID_ALIGN_STRETCH,x,1,LV_GRID_ALIGN_CENTER,3,1);
+    lv_obj_set_style_text_font(steps.get_selector(),lv_disp_get_hor_res(nullptr)<600?&lv_font_montserrat_10:&lv_font_montserrat_14,LV_PART_ITEMS);
+  };
+  column(0,0xed6500,zreset_btn,z_offset,zup_btn,zdown_btn,zoffset_selector);
+  column(1,0x009384,speed_reset_btn,speed_factor,speed_up_btn,speed_down_btn,multipler_selector);
+  column(2,0xa7e100,flow_reset_btn,flow_factor,flow_up_btn,flow_down_btn,flow_selector);
+  column(3,0xb10080,pareset_btn,pa,paup_btn,padown_btn,advance_selector);
+  zup_btn.set_image(&panel_icons::z_farther);
+  zdown_btn.set_image(&panel_icons::z_closer);
   ws.register_notify_update(this);
 }
 
@@ -119,7 +102,7 @@ void FineTunePanel::foreground() {
   v = State::get_instance()->get_data(
 		"/printer_state/extruder/pressure_advance"_json_pointer);
   if (!v.is_null()) {
-    pa.update_label(fmt::format("{:.5} mm/s", v.template get<double>()).c_str());
+    pa.update_label(fmt::format("{:.5} s", v.template get<double>()).c_str());
   }
 
   v = State::get_instance()->get_data(
@@ -149,7 +132,7 @@ void FineTunePanel::foreground() {
     zdown_btn.set_image(&z_farther);
   }
   
-  kspage::open(panel_cont, back_btn.get_container(), "Fine Tune");
+  kspage::open(panel_cont, back_btn.get_container(), "Fine Tuning");
 }
 
 void FineTunePanel::consume(json &j) {
@@ -161,7 +144,7 @@ void FineTunePanel::consume(json &j) {
 
   v = j["/params/0/extruder/pressure_advance"_json_pointer];
   if (!v.is_null()) {
-    pa.update_label(fmt::format("{:.5} mm/s", v.template get<double>()).c_str());
+    pa.update_label(fmt::format("{:.5} s", v.template get<double>()).c_str());
   }
 
   v = j["/params/0/gcode_move/speed_factor"_json_pointer];
@@ -187,6 +170,8 @@ void FineTunePanel::handle_callback(lv_event_t *e) {
       zoffset_selector.set_selected_idx(idx);
     }
 
+    if (selector == flow_selector.get_selector()) flow_selector.set_selected_idx(idx);
+    if (selector == advance_selector.get_selector()) advance_selector.set_selected_idx(idx);
     if (selector == multipler_selector.get_selector()) {
       multipler_selector.set_selected_idx(idx);
     }
@@ -234,8 +219,8 @@ void FineTunePanel::handle_pa(lv_event_t *e) {
       auto cur_pa = State::get_instance()
 	->get_data("/printer_state/extruder/pressure_advance"_json_pointer);
       if (!cur_pa.is_null()) {
-	const char * step = lv_btnmatrix_get_btn_text(zoffset_selector.get_selector(),
-						      zoffset_selector.get_selected_idx());
+	const char * step = lv_btnmatrix_get_btn_text(advance_selector.get_selector(),
+						      advance_selector.get_selected_idx());
 	
 	double direction = btn == paup_btn.get_container() ? std::stod(step) : -std::stod(step);
 	double new_pa = cur_pa.template get<double>() + direction;
@@ -279,8 +264,8 @@ void FineTunePanel::handle_flow(lv_event_t *e) {
       auto extrude_factor = State::get_instance()
 	->get_data("/printer_state/gcode_move/extrude_factor"_json_pointer);
       if (!extrude_factor.is_null()) {
-	const char * step = lv_btnmatrix_get_btn_text(multipler_selector.get_selector(),
-						      multipler_selector.get_selected_idx());
+	const char * step = lv_btnmatrix_get_btn_text(flow_selector.get_selector(),
+						      flow_selector.get_selected_idx());
 
 	int32_t direction = btn == flow_up_btn.get_container() ? std::stoi(step) : -std::stoi(step);
 	

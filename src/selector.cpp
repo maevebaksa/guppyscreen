@@ -31,7 +31,14 @@ Selector::Selector(lv_obj_t *parent,
   lv_obj_set_width(label, LV_PCT(100));  
   lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
   
+  if (!label_text || !*label_text) lv_obj_add_flag(label,LV_OBJ_FLAG_HIDDEN);
   lv_btnmatrix_set_map(btnm, &map[0]);
+  lv_obj_set_style_pad_gap(btnm,0,0);
+  lv_obj_set_style_border_side(btnm,LV_BORDER_SIDE_FULL,LV_PART_ITEMS);
+  lv_obj_set_style_border_width(btnm,1,LV_PART_ITEMS);
+  lv_obj_set_style_border_color(btnm,lv_color_hex(0xcccccc),LV_PART_ITEMS);
+  lv_obj_set_style_border_width(btnm,3,LV_PART_ITEMS|LV_STATE_CHECKED);
+  lv_obj_set_style_border_color(btnm,lv_color_hex(0xed6500),LV_PART_ITEMS|LV_STATE_CHECKED);
   lv_obj_set_style_pad_all(btnm, 4, LV_PART_MAIN);
   lv_obj_set_style_bg_color(btnm, lv_color_hex(0x13181c), LV_PART_MAIN);
   lv_obj_set_style_bg_color(btnm, lv_color_hex(0x324a5e), LV_PART_ITEMS | LV_STATE_CHECKED);

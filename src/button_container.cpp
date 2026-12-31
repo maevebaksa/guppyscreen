@@ -1,3 +1,4 @@
+#include "job_icons.h"
 #include "button_container.h"
 #include "panel_icons.h"
 #include "ks_icons.h"
@@ -7,9 +8,12 @@ namespace {
 // Shared action artwork for every secondary panel, including popups.
 const lv_img_dsc_t *action_icon(const char *text) {
   static const struct { const char *name; const lv_img_dsc_t *icon; } icons[] = {
-    {"Calibrate", &panel_icons::bed_mesh},
+    {"Calibrate", &panel_icons::refresh},
+    {"Add profile", &jobicons::increase}, {"Clear", &panel_icons::cancel},
+    {"Fine Tuning", &ks::fine_tune}, {"Disable Motors", &panel_icons::motor_off},
+    {"Home", &panel_icons::home},
     {"Heightmap", &panel_icons::bed_mesh},
-    {"Save", &panel_icons::load},
+    {"Save", &jobicons::sd},
     {"Save Profile", &panel_icons::load},
     {"Clear Profile", &panel_icons::cancel},
     {"Reset", &panel_icons::refresh},
@@ -20,13 +24,13 @@ const lv_img_dsc_t *action_icon(const char *text) {
     {"Reload", &panel_icons::refresh},
     {"Save/Restart", &panel_icons::refresh},
     {"PA+", &panel_icons::arrow_up},
-    {"Speed+", &panel_icons::arrow_up},
-    {"Flow+", &panel_icons::arrow_up},
-    {"Max", &panel_icons::arrow_up},
+    {"Speed +", &jobicons::speed_plus},
+    {"Extrusion +", &jobicons::flow_plus},
+    {"Max", &jobicons::fan_on},
     {"PA-", &panel_icons::arrow_down},
-    {"Speed-", &panel_icons::arrow_down},
-    {"Flow-", &panel_icons::arrow_down},
-    {"Off", &panel_icons::arrow_down},
+    {"Speed -", &jobicons::speed_minus},
+    {"Extrusion -", &jobicons::flow_minus},
+    {"Off", &panel_icons::cancel},
     {"TMC Metrics", &panel_icons::info},
     {"Input Shaper", &ks::fine_tune},
     {"Limits", &ks::fine_tune},
@@ -46,7 +50,7 @@ const lv_img_dsc_t *action_icon(const char *text) {
     {"Load", &panel_icons::filament}, {"Unload", &panel_icons::retract},
     {"Extrude", &ks::extrude}, {"Retract", &panel_icons::retract},
     {"Spoolman", &panel_icons::spoolman}, {"Pause", &panel_icons::pause},
-    {"Resume", &panel_icons::resume}, {"Cancel", &panel_icons::cancel},
+    {"Resume", &panel_icons::resume}, {"Cancel", &jobicons::stop},
     {"Status", &panel_icons::info}, {"System", &panel_icons::info},
     {"Bed Mesh", &panel_icons::bed_mesh}, {"Wi-Fi", &panel_icons::network},
     {"Restart Klipper", &panel_icons::refresh}, {"Restart\nFirmware", &panel_icons::refresh},
@@ -113,7 +117,7 @@ ButtonContainer::ButtonContainer(lv_obj_t *parent,
     lv_obj_add_event_cb(btn_cont, cb, LV_EVENT_CLICKED, user_data);
   }
   else if (cb != NULL && pcb) {
-    if (prompt_estop) {
+    if (prompt_estop || art == &jobicons::stop) {
       lv_obj_add_event_cb(btn_cont, [](lv_event_t *e) {
 	lv_event_code_t code = lv_event_get_code(e);
 	if (code == LV_EVENT_CLICKED) {
@@ -196,7 +200,7 @@ void ButtonContainer::handle_prompt() {
   lv_obj_add_flag(btnm, LV_OBJ_FLAG_FLOATING);
   lv_obj_align(btnm, LV_ALIGN_BOTTOM_MID, 0, 0);
   
-  auto hscale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
+  auto hscale = (double)lv_disp_get_ver_res(NULL) / 480.0;
 
   lv_obj_set_size(btnm, LV_PCT(90), 50 *hscale);
   lv_obj_set_size(mbox1, LV_PCT(50), LV_PCT(35));

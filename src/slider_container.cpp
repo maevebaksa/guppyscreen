@@ -1,3 +1,4 @@
+#include <cstring>
 #include "ks_page.h"
 #include "slider_container.h"
 #include "spdlog/spdlog.h"
@@ -104,8 +105,21 @@ SliderContainer::SliderContainer(lv_obj_t *parent,
 
   if (max_text == NULL) {
     max_btn.hide();
+    if(off_text && !std::strcmp(off_text,"Reset")) {
+      lv_obj_move_to_index(off_btn.get_container(),2);
+      lv_obj_set_width(off_btn.get_container(),lv_disp_get_hor_res(nullptr)/9);
+      lv_obj_add_flag(lv_obj_get_child(off_btn.get_container(),1),LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_style_border_color(off_btn.get_container(),lv_color_hex(0xed6500),0);
+    }
   }
 
+  if (off_text && !std::strcmp(off_text,"Off") && max_text && !std::strcmp(max_text,"Max")) {
+    lv_obj_add_flag(lv_obj_get_child(off_btn.get_container(),1),LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_style_border_color(off_btn.get_container(),lv_color_hex(0xed6500),0);
+    lv_obj_set_style_border_color(max_btn.get_container(),lv_color_hex(0xb10080),0);
+    lv_obj_set_width(off_btn.get_container(),lv_disp_get_hor_res(nullptr)/9);
+    lv_obj_set_width(max_btn.get_container(),lv_disp_get_hor_res(nullptr)/9);
+  }
   if (slider_cb != NULL) {
     lv_obj_add_event_cb(slider, slider_cb, LV_EVENT_RELEASED, slider_user_data);
   }

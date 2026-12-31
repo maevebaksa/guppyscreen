@@ -1,3 +1,5 @@
+#include "job_icons.h"
+#include "ks_icons.h"
 #include "ks_page.h"
 #include "print_status_panel.h"
 #include "finetune_panel.h"
@@ -34,7 +36,7 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
   , mini_print_status(mini_parent, &PrintStatusPanel::_handle_callback, this)
   , status_cont(lv_obj_create(lv_scr_act()))
   , buttons_cont(lv_obj_create(status_cont))
-  , finetune_btn(buttons_cont, &fine_tune_img, "Fine Tune", &PrintStatusPanel::_handle_callback, this)
+  , finetune_btn(buttons_cont, &fine_tune_img, "Fine Tuning", &PrintStatusPanel::_handle_callback, this)
   , pause_btn(buttons_cont, &pause_img, "Pause", &PrintStatusPanel::_handle_callback, this)
   , resume_btn(buttons_cont, &resume, "Resume", &PrintStatusPanel::_handle_callback, this)
   , cancel_btn(buttons_cont, &cancel, "Cancel", &PrintStatusPanel::_handle_callback, this,
@@ -43,6 +45,7 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
 		 spdlog::debug("cancel print prompt");
 		 websocket_client.send_jsonrpc("printer.print.cancel");
 	       })
+  , settings_btn(buttons_cont, &ks::settings, "Settings", &PrintStatusPanel::_handle_callback, this)
   , emergency_btn(buttons_cont, &emergency, "Stop", &PrintStatusPanel::_handle_callback, this,
 		  "Do you want to emergency stop?",
 		  [&websocket_client]() {
@@ -52,7 +55,7 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
   , back_btn(buttons_cont, &back, "Back", &PrintStatusPanel::_handle_callback, this)
   , thumbnail_cont(lv_obj_create(status_cont))
   , thumbnail(lv_img_create(thumbnail_cont))
-  , pbar_cont(lv_obj_create(thumbnail_cont))
+  , pbar_cont(lv_obj_create(status_cont))
   , progress_bar(lv_arc_create(pbar_cont))
   , progress_label(lv_label_create(pbar_cont))
   , detail_cont(lv_obj_create(status_cont))
@@ -60,7 +63,7 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
   , bed_temp(detail_cont, &bed, 100, "--")
   , print_speed(detail_cont, &speed_up_img, 100, "0 mm/s")
   , z_offset(detail_cont, &home_z, 100, "0.0 mm")
-  , flow_rate(detail_cont, &extrude, 100, "0.0 mm3/s")
+  , flow_rate(detail_cont, &extrude, 100, "0.0 mm³/s")
   , layers(detail_cont, &layers_img, 100, "...")
   , fan0(detail_cont, &fan, 100, "0%")
   , elapsed(detail_cont, &clock_img, 100, "0s")
@@ -76,65 +79,79 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
 
   const int h = lv_disp_get_ver_res(nullptr);
   const bool small = h < 400;
-  const int size = h*43/100;
-  static lv_coord_t rows[] = {LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
+  const int size = h*19/100;
+  static lv_coord_t rows[] = {LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_TEMPLATE_LAST};
   static lv_coord_t cols[] = {LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_TEMPLATE_LAST};
-  lv_obj_set_grid_dsc_array(detail_cont, cols, rows);
-  lv_obj_set_style_pad_all(detail_cont, 0, 0);
-  lv_obj_set_style_pad_gap(detail_cont, small ? 4 : 10, 0);
-  lv_obj_clear_flag(detail_cont, LV_OBJ_FLAG_SCROLLABLE);
-  auto metric = [&](ImageLabel &item, const char *name, int x, int y, uint32_t color) {
-    item.caption(name,color);
-    lv_obj_set_grid_cell(item.get_container(),LV_GRID_ALIGN_STRETCH,x,1,LV_GRID_ALIGN_STRETCH,y,1);
+  lv_obj_set_grid_dsc_array(detail_cont,cols,rows);
+  lv_obj_set_style_pad_all(detail_cont,0,0);
+  lv_obj_set_style_pad_gap(detail_cont,0,0);
+  lv_obj_clear_flag(detail_cont,LV_OBJ_FLAG_SCROLLABLE);
+  auto metric = [](ImageLabel &item, const lv_img_dsc_t *icon, int x, int y, int span=1) {
+    item.icon_row(icon);
+    lv_obj_set_grid_cell(item.get_container(),LV_GRID_ALIGN_STRETCH,x,span,LV_GRID_ALIGN_STRETCH,y,1);
   };
-  metric(extruder_temp,"Nozzle",0,0,0xed6500);
-  metric(bed_temp,"Bed",1,0,0x009384);
-  metric(print_speed,"Speed",0,1,0xb10080);
-  metric(flow_rate,"Flow",1,1,0x00a9ae);
-  metric(layers,"Layer",0,2,0xa7e100);
-  metric(z_offset,"Z offset",1,2,0x3584e4);
-  metric(elapsed,"Elapsed",0,3,0xed6500);
-  metric(time_left,"Remaining",1,3,0x009384);
-  metric(fan0,"Fan",0,4,0xb10080);
-  job_state = lv_label_create(detail_cont);
-  lv_label_set_text(job_state,"Ready");
-  lv_obj_set_grid_cell(job_state,LV_GRID_ALIGN_START,1,1,LV_GRID_ALIGN_CENTER,4,1);
-  lv_obj_set_style_text_font(job_state,small?&lv_font_montserrat_12:&lv_font_montserrat_20,0);
-
-  static lv_coord_t main_rows[] = {LV_GRID_FR(3), LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
-  static lv_coord_t main_cols[] = {LV_GRID_FR(42), LV_GRID_FR(58), LV_GRID_TEMPLATE_LAST};
-  lv_obj_set_style_pad_all(status_cont, small?4:8, 0);
-  lv_obj_set_style_pad_gap(status_cont, small?5:10, 0);
+  metric(extruder_temp,&ks::extruder,0,0);
+  metric(bed_temp,&ks::bed,1,0);
+  metric(print_speed,&jobicons::speed_plus,0,1);
+  metric(z_offset,&jobicons::home_z,1,1);
+  metric(flow_rate,&ks::extrude,0,2);
+  metric(fan0,&ks::fan,1,2);
+  metric(elapsed,&jobicons::clock,0,3,2);
+  metric(time_left,&jobicons::hourglass,0,4,2);
+  static lv_coord_t main_rows[] = {LV_GRID_FR(23),LV_GRID_FR(54),LV_GRID_FR(23),LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t main_cols[] = {LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_TEMPLATE_LAST};
+  lv_obj_set_style_pad_all(status_cont,4,0);
+  lv_obj_set_style_pad_gap(status_cont,4,0);
   lv_obj_set_grid_dsc_array(status_cont,main_cols,main_rows);
-  lv_obj_set_grid_cell(thumbnail_cont,LV_GRID_ALIGN_STRETCH,0,1,LV_GRID_ALIGN_STRETCH,0,1);
-  lv_obj_set_grid_cell(detail_cont,LV_GRID_ALIGN_STRETCH,1,1,LV_GRID_ALIGN_STRETCH,0,1);
-  lv_obj_set_grid_cell(buttons_cont,LV_GRID_ALIGN_STRETCH,0,2,LV_GRID_ALIGN_STRETCH,1,1);
-  lv_obj_clear_flag(thumbnail_cont,LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_pad_all(thumbnail_cont,0,0);
-  filename_label=lv_label_create(thumbnail_cont);
+  auto cell = [](lv_obj_t *obj,int col,int span,int row) {
+    lv_obj_set_grid_cell(obj,LV_GRID_ALIGN_STRETCH,col,span,LV_GRID_ALIGN_STRETCH,row,1);
+  };
+  cell(pbar_cont,0,1,0);
+  cell(thumbnail_cont,0,2,1);
+  cell(detail_cont,2,2,1);
+  cell(buttons_cont,0,4,2);
+  auto *file_box = lv_obj_create(status_cont);
+  cell(file_box,1,3,0);
+  lv_obj_set_style_pad_all(file_box,0,0);
+  lv_obj_clear_flag(file_box,LV_OBJ_FLAG_SCROLLABLE);
+  filename_label=lv_label_create(file_box);
   lv_label_set_text(filename_label,"");
-  lv_obj_set_width(filename_label,LV_PCT(97));
+  lv_obj_set_width(filename_label,LV_PCT(98));
   lv_label_set_long_mode(filename_label,LV_LABEL_LONG_DOT);
-  lv_obj_set_style_text_align(filename_label,LV_TEXT_ALIGN_CENTER,0);
-  lv_obj_align(filename_label,LV_ALIGN_TOP_MID,0,4);
-  lv_obj_set_size(pbar_cont,size,size);
-  lv_obj_set_style_pad_all(pbar_cont,0,0);
-  lv_obj_clear_flag(pbar_cont,LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_align(pbar_cont,LV_ALIGN_CENTER,0,h/30);
+  lv_obj_set_style_text_font(filename_label,small?&lv_font_montserrat_14:&lv_font_montserrat_20,0);
+  lv_obj_align(filename_label,LV_ALIGN_LEFT_MID,0,small?-9:-15);
+  job_state=lv_label_create(file_box);
+  lv_label_set_text(job_state,"Ready");
+  lv_obj_align(job_state,LV_ALIGN_LEFT_MID,0,small?9:15);
+  lv_obj_set_parent(layers.get_container(),file_box);
+  lv_obj_set_size(layers.get_container(),LV_PCT(48),LV_PCT(45));
+  layers.icon_row(&ks::printer);
+  lv_obj_align(layers.get_container(),LV_ALIGN_RIGHT_MID,0,small?9:15);
+  for (auto *obj : {thumbnail_cont,pbar_cont}) {
+    lv_obj_clear_flag(obj,LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_pad_all(obj,0,0);
+  }
+  file_icon=lv_img_create(thumbnail_cont);
+  lv_img_set_src(file_icon,&jobicons::file);
+  lv_img_set_zoom(file_icon,small?500:870);
+  lv_obj_set_style_img_recolor(file_icon,lv_color_white(),0);
+  lv_obj_set_style_img_recolor_opa(file_icon,LV_OPA_COVER,0);
+  lv_obj_center(file_icon);
   lv_obj_set_size(progress_bar,size,size);
   lv_obj_center(progress_bar);
+  lv_obj_set_style_arc_rounded(progress_bar,false,LV_PART_INDICATOR);
   lv_arc_set_rotation(progress_bar,270);
   lv_arc_set_bg_angles(progress_bar,0,360);
   lv_arc_set_range(progress_bar,0,100);
   lv_arc_set_value(progress_bar,0);
   lv_obj_remove_style(progress_bar,nullptr,LV_PART_KNOB);
-  lv_obj_set_style_arc_width(progress_bar,small?7:11,LV_PART_MAIN);
-  lv_obj_set_style_arc_width(progress_bar,small?7:11,LV_PART_INDICATOR);
-  lv_obj_set_style_arc_color(progress_bar,lv_color_hex(0x324a5e),LV_PART_MAIN);
-  lv_obj_set_style_arc_color(progress_bar,lv_color_hex(0x009384),LV_PART_INDICATOR);
+  lv_obj_set_style_arc_width(progress_bar,small?7:13,LV_PART_MAIN);
+  lv_obj_set_style_arc_width(progress_bar,small?7:13,LV_PART_INDICATOR);
+  lv_obj_set_style_arc_color(progress_bar,lv_color_hex(0x212121),LV_PART_MAIN);
+  lv_obj_set_style_arc_color(progress_bar,lv_color_hex(0xb71c1c),LV_PART_INDICATOR);
   lv_obj_clear_flag(progress_bar,LV_OBJ_FLAG_CLICKABLE);
   lv_label_set_text(progress_label,"0%");
-  lv_obj_set_style_text_font(progress_label,small?&lv_font_montserrat_20:&lv_font_montserrat_40,0);
+  lv_obj_set_style_text_font(progress_label,small?&lv_font_montserrat_12:&lv_font_montserrat_20,0);
   lv_obj_center(progress_label);
   lv_obj_add_flag(thumbnail,LV_OBJ_FLAG_HIDDEN);
   lv_obj_move_foreground(thumbnail);
@@ -142,10 +159,16 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
   lv_obj_set_style_pad_column(buttons_cont,6,0);
   lv_obj_set_flex_flow(buttons_cont,LV_FLEX_FLOW_ROW);
   lv_obj_clear_flag(buttons_cont,LV_OBJ_FLAG_SCROLLABLE);
-  for (auto *item : {&finetune_btn,&pause_btn,&resume_btn,&cancel_btn}) {
+  lv_obj_move_to_index(finetune_btn.get_container(),3);
+  for (auto *item : {&pause_btn,&resume_btn,&cancel_btn,&finetune_btn,&settings_btn}) {
     lv_obj_set_size(item->get_container(),1,LV_PCT(100));
     lv_obj_set_flex_grow(item->get_container(),1);
   }
+  lv_obj_set_style_border_color(pause_btn.get_container(),lv_color_hex(0xed6500),0);
+  lv_obj_set_style_border_color(resume_btn.get_container(),lv_color_hex(0xed6500),0);
+  lv_obj_set_style_border_color(cancel_btn.get_container(),lv_color_hex(0xb10080),0);
+  lv_obj_set_style_border_color(finetune_btn.get_container(),lv_color_hex(0xa7e100),0);
+  lv_obj_set_style_border_color(settings_btn.get_container(),lv_color_hex(0x009384),0);
   // Emergency stop and Back are always available in the left rail.
   emergency_btn.hide();
   back_btn.hide();
@@ -174,7 +197,7 @@ void PrintStatusPanel::reset() {
   lv_arc_set_value(progress_bar, 0);
   lv_label_set_text(progress_label, "0%");
   print_speed.update_label("0 mm/s");
-  flow_rate.update_label("0.0 mm3/s");
+  flow_rate.update_label("0.0 mm³/s");
   elapsed.update_label("0s");
   time_left.update_label("...");
   estimated_time_s = 0;
@@ -186,6 +209,7 @@ void PrintStatusPanel::reset() {
   heater_bed_target = -1;
 
   lv_obj_add_flag(thumbnail,LV_OBJ_FLAG_HIDDEN);
+  lv_obj_clear_flag(file_icon,LV_OBJ_FLAG_HIDDEN);
   lv_obj_center(progress_label);
   lv_label_set_text(filename_label,"");
   current_file = nullptr;
@@ -314,18 +338,18 @@ void PrintStatusPanel::handle_metadata(const std::string &gcode_file, json &j) {
   auto width_scale = (double)lv_disp_get_hor_res(NULL) / 800.0;
   auto thumb_detail = KUtils::get_thumbnail(gcode_file, j, width_scale);
   std::string fullpath = thumb_detail.first;
-  if (fullpath.length() > 0) {
+  if (!fullpath.empty() && thumb_detail.second > 0) {
     spdlog::trace("thumb path: {}", fullpath);
     std::lock_guard<std::mutex> lock(lv_lock);
     const std::string img_path = "A:" + fullpath;
 
     auto screen_width = lv_disp_get_hor_res(NULL);
-    uint32_t normalized_thumb_scale = ((0.13 * (double)screen_width) / (double)thumb_detail.second) * 256;
+    uint32_t normalized_thumb_scale = ((0.27 * (double)screen_width) / (double)thumb_detail.second) * 256;
     lv_img_set_src(thumbnail, img_path.c_str());
     lv_img_set_zoom(thumbnail, normalized_thumb_scale);
     lv_img_set_size_mode(thumbnail,LV_IMG_SIZE_MODE_REAL);
-    lv_obj_align(thumbnail,LV_ALIGN_CENTER,0,-lv_disp_get_ver_res(nullptr)/80);
-    lv_obj_align(progress_label,LV_ALIGN_CENTER,0,lv_disp_get_ver_res(nullptr)/9);
+    lv_obj_center(thumbnail);
+    lv_obj_add_flag(file_icon,LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(thumbnail,LV_OBJ_FLAG_HIDDEN);
     mini_print_status.update_img(img_path, thumb_detail.second);
   }
@@ -424,7 +448,7 @@ void PrintStatusPanel::consume(json &j) {
   v = j["/params/0/motion_report/live_extruder_velocity"_json_pointer];
   if (!v.is_null()) {
     double flow = pi() / 4 * std::pow(filament_diameter, 2) * v.template get<double>();
-    flow_rate.update_label(fmt::format("{:.1f} mm3/s", flow > 0.0 ? flow : 0.0).c_str());
+    flow_rate.update_label(fmt::format("{:.1f} mm³/s", flow > 0.0 ? flow : 0.0).c_str());
   }
 
   v = j["/params/0/pause_resume/is_paused"_json_pointer];
@@ -467,6 +491,8 @@ void PrintStatusPanel::handle_callback(lv_event_t *event) {
     resume_btn.disable();
   } else if (btn == cancel_btn.get_container()) {
     ws.send_jsonrpc("printer.print.cancel");
+  } else if (btn == settings_btn.get_container()) {
+    if (open_settings) open_settings();
   } else if (btn == finetune_btn.get_container()) {
     finetune_panel.foreground();
   } else if (btn == mini_print_status.get_container()) {
@@ -481,11 +507,11 @@ void PrintStatusPanel::update_time_progress(uint32_t time_passed) {
       time_left.update_label("...");
     } else {
       auto eta_str = KUtils::eta_string(remaining);
-      time_left.update_label(eta_str.c_str());
+      time_left.update_label(("Left: " + eta_str).c_str());
       mini_print_status.update_eta(eta_str);
     }
 
-    elapsed.update_label(KUtils::eta_string(time_passed).c_str());
+    elapsed.update_label(("Elapsed: " + KUtils::eta_string(time_passed)).c_str());
 }
 
 void PrintStatusPanel::update_layers(json &info) {
@@ -572,7 +598,5 @@ void PrintStatusPanel::set_state(const std::string &state) {
   std::string label=state;
   if (!label.empty() && label[0]>='a' && label[0]<='z') label[0]-=32;
   lv_label_set_text(job_state,label.c_str());
-  const uint32_t color=state=="paused"?0xf9a825:state=="error"||state=="cancelled"?0xff5050:0x39c7ad;
-  lv_obj_set_style_text_color(job_state,lv_color_hex(color),0);
-  lv_obj_set_style_arc_color(progress_bar,lv_color_hex(color),LV_PART_INDICATOR);
+  lv_obj_set_style_text_color(job_state,lv_color_white(),0);
 }

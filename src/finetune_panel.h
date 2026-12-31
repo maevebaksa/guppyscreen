@@ -67,6 +67,8 @@ class FineTunePanel : public NotifyConsumer {
   ButtonContainer back_btn;
   Selector zoffset_selector;
   Selector multipler_selector;
+  Selector flow_selector;
+  Selector advance_selector;
   ImageLabel z_offset;
   ImageLabel pa;
   ImageLabel speed_factor;

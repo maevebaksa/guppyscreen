@@ -162,6 +162,10 @@ void MainPanel::create_panel() {
   lv_obj_set_style_pad_all(setting_tab, 0, 0);
 
   create_main(main_tab);
+  print_status_panel.open_settings = [this]() {
+    while (kspage::back()) {}
+    navigate(Settings);
+  };
   
 }
 
@@ -294,13 +298,12 @@ void MainPanel::navigate(Action action) {
 }
 
 void MainPanel::refresh_header() {
-  std::string info;
-  for (const auto &s : sensors) {
-    const char *key = s.first == "extruder" ? "T0" : s.first == "extruder1" ? "T1" :
-                      s.first == "heater_bed" ? "Bed" : nullptr;
-    if (key && s.second->reading() != -999) info += fmt::format("{} {}°  ", key, s.second->reading());
+  std::string values[3];
+  for (const auto &s:sensors) {
+    int i=s.first=="extruder"?0:s.first=="extruder1"?1:s.first=="heater_bed"?2:-1;
+    if(i>=0 && s.second->reading()!=-999) values[i]=fmt::format("{}°",s.second->reading());
   }
-  if (info != lv_label_get_text(summary)) lv_label_set_text(summary, info.c_str());
+  for(int i=0;i<3;++i) kspage::reading(summary,i,values[i].c_str());
 }
 
 void MainPanel::create_main(lv_obj_t *parent) {
@@ -325,9 +328,8 @@ void MainPanel::create_main(lv_obj_t *parent) {
   flat(parent);
   flat(main_cont);
   lv_obj_set_size(main_cont, LV_PCT(100), LV_PCT(100));
-  summary = lv_label_create(main_cont);
-  lv_label_set_text(summary, "");
-  lv_obj_align(summary, LV_ALIGN_TOP_LEFT, 4, 3);
+  summary = kspage::readout(main_cont,&ks::extruder,&ks::extruder_1,&ks::bed);
+  lv_obj_align(summary,LV_ALIGN_TOP_LEFT,4,0);
   title = lv_label_create(main_cont);
   auto printer = Config::get_instance()->get_json("/default_printer");
   lv_label_set_text(title, printer.is_string() ? printer.get<std::string>().c_str() : "Printer");

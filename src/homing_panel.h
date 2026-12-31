@@ -45,6 +45,8 @@ class HomingPanel : public NotifyConsumer {
   ButtonContainer motoroff_btn;
   ButtonContainer back_btn;
   Selector distance_selector;
+  lv_obj_t *position[3];
+  void update_position(const json &pos);
 };
 
 #endif // __HOMING_PANEL_H__

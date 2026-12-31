@@ -63,11 +63,9 @@ class BedMeshPanel : public NotifyConsumer {
   lv_obj_t *top_cont;
   lv_obj_t *mesh_table;
   lv_obj_t *profile_cont;
-  lv_obj_t *stats;
-  lv_obj_t *profile_heading;
-  double scale_mm = 0.1;
-  lv_obj_t *profile_table;
-  lv_obj_t *profile_info;
+  std::string details;
+  double xmin=0, xmax=0, ymin=0, ymax=0;
+  void profile_row(const std::string &name, bool active);
   lv_obj_t *controls_cont;
   ButtonContainer save_btn;
   ButtonContainer clear_btn;

@@ -10,6 +10,7 @@
 #include "lvgl/lvgl.h"
 
 #include <mutex>
+#include <functional>
 #include <ctime>
 #include <map>
 
@@ -20,6 +21,7 @@ class PrintStatusPanel : public NotifyConsumer {
   ~PrintStatusPanel();
 
   void init(json &fans);
+  std::function<void()> open_settings;
   void reset();
   void populate();
   void foreground();
@@ -52,6 +54,7 @@ class PrintStatusPanel : public NotifyConsumer {
   ButtonContainer pause_btn;
   ButtonContainer resume_btn;
   ButtonContainer cancel_btn;
+  ButtonContainer settings_btn;
   ButtonContainer emergency_btn;
   ButtonContainer back_btn;
   lv_obj_t *thumbnail_cont;
@@ -60,7 +63,7 @@ class PrintStatusPanel : public NotifyConsumer {
   lv_obj_t *progress_bar;
   lv_obj_t *progress_label;
   lv_obj_t *detail_cont;
-  lv_obj_t *filename_label, *job_state;
+  lv_obj_t *filename_label, *job_state, *file_icon;
   int nozzle_now = -1, bed_now = -1;
   void temperatures();
   void set_state(const std::string &state);

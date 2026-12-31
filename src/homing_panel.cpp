@@ -22,7 +22,7 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   : NotifyConsumer(lock)
   , ws(websocket_client)
   , homing_cont(lv_obj_create(lv_scr_act()))
-  , home_all_btn(homing_cont, &home, "Home All", &HomingPanel::_handle_callback, this)
+  , home_all_btn(homing_cont, &home, "Home", &HomingPanel::_handle_callback, this)
   , home_xy_btn(homing_cont, &home, "Home XY", &HomingPanel::_handle_callback, this)
   , y_up_btn(homing_cont, &arrow_up, "Y+", &HomingPanel::_handle_callback, this)
   , y_down_btn(homing_cont, &arrow_down, "Y-", &HomingPanel::_handle_callback, this)    
@@ -36,7 +36,7 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
 		    spdlog::debug("emergency stop pressed");
 		    websocket_client.send_jsonrpc("printer.emergency_stop");
 		  })
-  , motoroff_btn(homing_cont, &motor_off_img, "Motor Off", &HomingPanel::_handle_callback, this)
+  , motoroff_btn(homing_cont, &motor_off_img, "Disable Motors", &HomingPanel::_handle_callback, this)
   , back_btn(homing_cont, &back, "Back", &HomingPanel::_handle_callback, this)
   , distance_selector(homing_cont, "Move Distance (mm)",
 		     {"0.1", "0.5", "1", "5", "10", "25", "50", ""}, 2, 96, 12, &HomingPanel::_handle_selector_cb, this)
@@ -45,39 +45,53 @@ HomingPanel::HomingPanel(KWebSocketClient &websocket_client, std::mutex &lock)
   lv_obj_set_height(homing_cont, lv_pct(100));
   lv_obj_set_width(homing_cont, lv_pct(100));
 
-  static lv_coord_t grid_main_row_dsc[] = {0, LV_GRID_FR(4), LV_GRID_FR(4), LV_GRID_FR(3), LV_GRID_TEMPLATE_LAST};
-  static lv_coord_t grid_main_col_dsc[] = {LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1), LV_GRID_FR(1),
-    LV_GRID_FR(1), LV_GRID_TEMPLATE_LAST};
-
-  lv_obj_set_grid_dsc_array(homing_cont, grid_main_col_dsc, grid_main_row_dsc);
-
-  lv_obj_set_style_pad_all(homing_cont, 6, 0);
-  lv_obj_set_style_pad_gap(homing_cont, 6, 0);
-  // row 1
-  lv_obj_set_grid_cell(home_all_btn.get_container(), LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_grid_cell(y_up_btn.get_container(), LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_grid_cell(home_xy_btn.get_container(), LV_GRID_ALIGN_STRETCH, 2, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
-  lv_obj_set_grid_cell(z_up_btn.get_container(), LV_GRID_ALIGN_STRETCH, 3, 1, LV_GRID_ALIGN_STRETCH, 1, 1); 
-  lv_obj_set_grid_cell(emergency_btn.get_container(), LV_GRID_ALIGN_STRETCH, 4, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
-
-  // row 2
-  lv_obj_set_grid_cell(x_down_btn.get_container(), LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
-  lv_obj_set_grid_cell(y_down_btn.get_container(), LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
-  lv_obj_set_grid_cell(x_up_btn.get_container(), LV_GRID_ALIGN_STRETCH, 2, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
-  lv_obj_set_grid_cell(z_down_btn.get_container(), LV_GRID_ALIGN_STRETCH, 3, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
-  lv_obj_set_grid_cell(motoroff_btn.get_container(), LV_GRID_ALIGN_STRETCH, 4, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
-    
-  lv_obj_set_grid_cell(distance_selector.get_container(), LV_GRID_ALIGN_CENTER, 0, 5, LV_GRID_ALIGN_CENTER, 3, 1);
-
-  lv_obj_set_grid_cell(back_btn.get_container(), LV_GRID_ALIGN_STRETCH, 4, 1, LV_GRID_ALIGN_STRETCH, 3, 1);
-
+  static lv_coord_t rows[] = {LV_GRID_FR(3),LV_GRID_FR(3),LV_GRID_FR(1),LV_GRID_FR(2),LV_GRID_TEMPLATE_LAST};
+  static lv_coord_t cols[] = {LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_FR(1),LV_GRID_TEMPLATE_LAST};
+  lv_obj_set_grid_dsc_array(homing_cont,cols,rows);
+  lv_obj_set_style_pad_all(homing_cont,4,0);
+  lv_obj_set_style_pad_gap(homing_cont,5,0);
+  auto key=[](ButtonContainer &b,int x,int y,uint32_t color){
+    lv_obj_set_style_border_color(b.get_container(),lv_color_hex(color),0);
+    lv_obj_set_grid_cell(b.get_container(),LV_GRID_ALIGN_STRETCH,x,1,LV_GRID_ALIGN_STRETCH,y,1);
+  };
+  key(home_all_btn,0,0,0xa7e100);
+  key(y_up_btn,1,0,0xb10080);
+  key(motoroff_btn,2,0,0xa7e100);
+  key(z_up_btn,3,0,0x009384);
+  key(x_down_btn,0,1,0xed6500);
+  key(y_down_btn,1,1,0xb10080);
+  key(x_up_btn,2,1,0xed6500);
+  key(z_down_btn,3,1,0x009384);
+  // Keep XY-only homing in the auxiliary position. Stop is in the rail.
+  key(home_xy_btn,3,2,0xb10080);
+  lv_obj_add_flag(home_xy_btn.get_button(),LV_OBJ_FLAG_HIDDEN);
+  emergency_btn.hide();
+  back_btn.hide();
+  for(int i=0;i<3;++i) {
+    position[i]=lv_label_create(homing_cont);
+    lv_obj_set_grid_cell(position[i],LV_GRID_ALIGN_CENTER,i,1,LV_GRID_ALIGN_CENTER,2,1);
+  }
+  lv_obj_set_grid_cell(distance_selector.get_container(),LV_GRID_ALIGN_CENTER,0,4,LV_GRID_ALIGN_CENTER,3,1);
   ws.register_notify_update(this);
 }
 
 HomingPanel::~HomingPanel() {
 }
 
+void HomingPanel::update_position(const json &pos) {
+  for(int i=0;i<3;++i) {
+    auto value=pos.is_array() && pos.size()>size_t(i) && pos[i].is_number()
+      ? fmt::format("{:.2f}",pos[i].get<double>()) : std::string("--");
+    lv_label_set_text(position[i],fmt::format("{}: {}","XYZ"[i],value).c_str());
+  }
+}
+
 void HomingPanel::consume(json &j) {
+  auto pos=j["/params/0/gcode_move/gcode_position"_json_pointer];
+  if(pos.is_array()) {
+    std::lock_guard<std::mutex> lock(lv_lock);
+    update_position(pos);
+  }
   auto v = j["/params/0/toolhead/homed_axes"_json_pointer];
   if (!v.is_null()) {
     std::string homed_axes = v.template get<std::string>();
@@ -113,6 +127,7 @@ lv_obj_t *HomingPanel::get_container() {
 }
 
 void HomingPanel::foreground() {
+  update_position(State::get_instance()->get_data("/printer_state/gcode_move/gcode_position"_json_pointer));
   auto v = State::get_instance()
     ->get_data("/printer_state/toolhead/homed_axes"_json_pointer);
   if (!v.is_null()) {
