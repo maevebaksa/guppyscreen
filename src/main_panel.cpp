@@ -229,6 +229,7 @@ lv_obj_t *MainPanel::tile(lv_obj_t *parent, Action action, const lv_img_dsc_t *i
     lv_obj_set_style_border_width(box, std::max(3,height/72), 0);
     lv_obj_set_style_border_color(box, lv_color_hex(accent[(2*row + col) % 4]), 0);
     auto *label = lv_label_create(box);
+    lv_obj_set_style_text_font(label, height >= 450 ? &lv_font_montserrat_20 : &lv_font_montserrat_14, 0);
     lv_label_set_text(label, text);
     lv_obj_align(label, LV_ALIGN_CENTER, 0, height/16);
   }
@@ -256,6 +257,13 @@ void MainPanel::navigate(Action action) {
     return;
   }
   numpad.hide();
+  if (action == Home || action == More || action == Temperature || action == Back) {
+    auto printer = Config::get_instance()->get_json("/default_printer");
+    std::string heading = printer.is_string() ? printer.get<std::string>() : "Printer";
+    if (action == More || (action == Back && lv_tabview_get_tab_act(tabview))) heading = "More";
+    if (action == Temperature) heading = "Temperature";
+    lv_label_set_text(title, heading.c_str());
+  }
   switch (action) {
     case Move: homing_panel.foreground(); return;
     case Extrude: extruder_panel.foreground(); return;

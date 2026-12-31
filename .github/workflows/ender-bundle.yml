@@ -1,8 +1,5 @@
 name: Publish Ender SSH bundle
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/ender-bundle.yml']
   workflow_run:
     workflows: ['guppy build']
     branches: [main]
@@ -24,13 +21,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Select successful main build
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh run list --workflow build.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          run="${{ github.event.workflow_run.id }}"
+          if [ -z "$run" ]; then run=$(gh run list --workflow build.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId'); fi
           [[ "$run" =~ ^[0-9]+$ ]]
           echo "id=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
@@ -41,12 +39,22 @@ jobs:
           run-id: ${{ steps.build.outputs.id }}
       - name: Publish checksummed full-size MIPS archive for raw.githubusercontent.com
         run: |
+          sh -n install-ender3v3.sh
+          sh -n update.sh
+          cp /etc/ssl/certs/ca-certificates.crt ender/roots.pem
+          mkdir unpack
+          tar xzf bundle/guppyscreen.tar.gz -C unpack
+          cp install-ender3v3.sh update.sh unpack/guppyscreen/
+          CGO_ENABLED=0 GOOS=linux GOARCH=mipsle GOMIPS=softfloat go build -trimpath -ldflags="-s -w" -o unpack/guppyscreen/maeve-checksum ender/checksum.go
+          file unpack/guppyscreen/maeve-checksum | grep MIPS
+          tar czf bundle/guppyscreen.tar.gz -C unpack .
           cp install-ender3v3.sh bundle/
           cd bundle
           tar -xOf guppyscreen.tar.gz ./guppyscreen/.version | jq -e '.asset_name=="guppyscreen.tar.gz"'
           tar -xOf guppyscreen.tar.gz ./guppyscreen/themes/klipperscreen.json | jq -e 'type=="object"'
           sha256sum guppyscreen.tar.gz > guppyscreen.sha256
           cat guppyscreen.sha256
+          sha256sum install-ender3v3.sh
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           export GIT_INDEX_FILE="$RUNNER_TEMP/ender.index"

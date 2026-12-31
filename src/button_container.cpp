@@ -1,4 +1,33 @@
 #include "button_container.h"
+#include "panel_icons.h"
+#include "ks_icons.h"
+#include <cstring>
+
+namespace {
+// Shared action artwork for every secondary panel, including popups.
+const lv_img_dsc_t *action_icon(const char *text) {
+  static const struct { const char *name; const lv_img_dsc_t *icon; } icons[] = {
+    {"Home All", &panel_icons::home}, {"Home XY", &panel_icons::home},
+    {"Y+", &panel_icons::arrow_up}, {"Y-", &panel_icons::arrow_down},
+    {"X+", &panel_icons::arrow_right}, {"X-", &panel_icons::arrow_left},
+    {"Z+", &panel_icons::z_closer}, {"Z-", &panel_icons::z_farther},
+    {"Motor Off", &panel_icons::motor_off}, {"Back", &ks::back},
+    {"Stop", &ks::emergency}, {"Cooldown", &ks::cool_down},
+    {"Settings", &ks::settings}, {"Print", &ks::printer},
+    {"Printers", &ks::printer}, {"Fine Tune", &ks::fine_tune},
+    {"Load", &panel_icons::filament}, {"Unload", &panel_icons::retract},
+    {"Extrude", &ks::extrude}, {"Retract", &panel_icons::retract},
+    {"Spoolman", &panel_icons::spoolman}, {"Pause", &panel_icons::pause},
+    {"Resume", &panel_icons::resume}, {"Cancel", &panel_icons::cancel},
+    {"Status", &panel_icons::info}, {"System", &panel_icons::info},
+    {"Bed Mesh", &panel_icons::bed_mesh}, {"Wi-Fi", &panel_icons::network},
+    {"Restart Klipper", &panel_icons::refresh}, {"Restart\nFirmware", &panel_icons::refresh},
+    {"Restart UI", &panel_icons::refresh}, {"Update UI", &panel_icons::load}
+  };
+  if (text) for (auto &entry : icons) if (!std::strcmp(text, entry.name)) return entry.icon;
+  return nullptr;
+}
+}
 #include "config.h"
 #include "spdlog/spdlog.h"
 
@@ -15,13 +44,24 @@ ButtonContainer::ButtonContainer(lv_obj_t *parent,
   , prompt_text(prompt)
   , prompt_callback(pcb)
 {
+  auto *art = action_icon(text);
+  if (art) {
+    btn_img = art;
+    bool stop = art == &ks::emergency;
+    lv_obj_set_style_img_recolor(btn, stop ? lv_color_hex(0xff3838) : lv_color_white(), 0);
+    lv_obj_set_style_img_recolor_opa(btn, LV_OPA_COVER, 0);
+    lv_obj_set_style_img_recolor(btn, lv_color_hex(0x65717a), LV_STATE_DISABLED);
+    lv_obj_set_style_img_recolor(btn, lv_color_white(), LV_STATE_PRESSED);
+  }
   lv_obj_set_style_pad_all(btn_cont, 0, 0);
+  lv_obj_set_style_pad_ver(btn_cont, 3, 0);
+  lv_obj_set_style_bg_opa(btn_cont, LV_OPA_COVER, 0);
   static constexpr uint32_t colors[] = {0xed6500, 0xb10080, 0x009384, 0xa7e100};
   lv_obj_set_style_border_side(btn_cont, LV_BORDER_SIDE_BOTTOM, 0);
-  lv_obj_set_style_border_width(btn_cont, 3, 0);
+  lv_obj_set_style_border_width(btn_cont, lv_disp_get_hor_res(nullptr) >= 700 ? 5 : 3, 0);
   lv_obj_set_style_border_color(btn_cont, lv_color_hex(colors[lv_obj_get_index(btn_cont) % 4]), 0);
   lv_obj_set_style_bg_color(btn_cont, lv_color_hex(0x324a5e), LV_STATE_PRESSED);
-  auto width_scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
+  auto width_scale = (double)lv_disp_get_hor_res(NULL) / 800.0;
   lv_obj_set_size(btn_cont, 150 * width_scale, LV_SIZE_CONTENT);
 
   lv_obj_clear_flag(btn_cont, LV_OBJ_FLAG_SCROLLABLE);
@@ -65,7 +105,9 @@ ButtonContainer::ButtonContainer(lv_obj_t *parent,
   lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_set_style_text_color(label, lv_palette_darken(LV_PALETTE_GREY, 1), LV_STATE_DISABLED);
 
-  lv_obj_align_to(label, btn, LV_ALIGN_OUT_BOTTOM_MID, 0, 0);
+  lv_obj_set_flex_flow(btn_cont, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_style_pad_row(btn_cont, 3, 0);
+  lv_obj_set_flex_align(btn_cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   // lv_obj_align(label, LV_ALIGN_BOTTOM_MID, 0, 5);
   // lv_obj_set_style_border_width(btn_cont, 2, 0);
 }

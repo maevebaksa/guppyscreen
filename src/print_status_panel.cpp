@@ -106,7 +106,12 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
 
   lv_obj_set_grid_dsc_array(status_cont, grid_main_col_dsc, grid_main_row_dsc);
 
-  lv_obj_set_size(buttons_cont, LV_PCT(100), LV_PCT(40));
+  lv_obj_set_style_pad_all(buttons_cont, 0, 0);
+  lv_obj_set_style_pad_column(buttons_cont, 5, 0);
+  for (auto *item : {&finetune_btn, &pause_btn, &resume_btn, &cancel_btn, &emergency_btn, &back_btn}) {
+    lv_obj_set_width(item->get_container(), 1);
+    lv_obj_set_flex_grow(item->get_container(), 1);
+  }
   lv_obj_clear_flag(buttons_cont, LV_OBJ_FLAG_SCROLLABLE);  
   lv_obj_set_flex_flow(buttons_cont, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(buttons_cont, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -116,10 +121,10 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
   // lv_obj_set_style_border_width(pbar_cont, 2, 0);
   // lv_obj_set_style_border_width(thumbnail_cont, 2, 0);
 
-  auto bar_width = (double)lv_disp_get_physical_hor_res(NULL) * 0.35;
-  auto hscale = (double)lv_disp_get_physical_ver_res(NULL) / 480.0;
+  auto bar_width = (double)lv_disp_get_hor_res(NULL) * 0.35;
+  auto hscale = (double)lv_disp_get_ver_res(NULL) / 480.0;
 
-  lv_obj_set_size(progress_bar, bar_width, 20 * hscale);
+  lv_obj_set_size(progress_bar, bar_width, 34 * hscale);
   lv_bar_set_value(progress_bar, 0, LV_ANIM_OFF);
   lv_obj_center(progress_bar);
 
@@ -134,10 +139,10 @@ PrintStatusPanel::PrintStatusPanel(KWebSocketClient &websocket_client,
 
   // row 1
   lv_obj_set_grid_cell(thumbnail_cont, LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
-  lv_obj_set_grid_cell(detail_cont, LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 0, 1);  
+  lv_obj_set_grid_cell(detail_cont, LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 0, 1);  
 
   //row 2
-  lv_obj_set_grid_cell(buttons_cont, LV_GRID_ALIGN_CENTER, 0, 2, LV_GRID_ALIGN_CENTER, 1, 1);
+  lv_obj_set_grid_cell(buttons_cont, LV_GRID_ALIGN_STRETCH, 0, 2, LV_GRID_ALIGN_STRETCH, 1, 1);
   
   ws.register_notify_update(this);
 }
@@ -281,7 +286,7 @@ void PrintStatusPanel::handle_metadata(const std::string &gcode_file, json &j) {
 
   current_file = j["/result"_json_pointer];
 
-  auto width_scale = (double)lv_disp_get_physical_hor_res(NULL) / 800.0;
+  auto width_scale = (double)lv_disp_get_hor_res(NULL) / 800.0;
   auto thumb_detail = KUtils::get_thumbnail(gcode_file, j, width_scale);
   std::string fullpath = thumb_detail.first;
   if (fullpath.length() > 0) {
@@ -289,7 +294,7 @@ void PrintStatusPanel::handle_metadata(const std::string &gcode_file, json &j) {
     std::lock_guard<std::mutex> lock(lv_lock);
     const std::string img_path = "A:" + fullpath;
 
-    auto screen_width = lv_disp_get_physical_hor_res(NULL);
+    auto screen_width = lv_disp_get_hor_res(NULL);
     uint32_t normalized_thumb_scale = ((0.34 * (double)screen_width) / (double)thumb_detail.second) * 256;
     lv_img_set_src(thumbnail, img_path.c_str());
     lv_img_set_zoom(thumbnail, normalized_thumb_scale);

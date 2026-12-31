@@ -110,7 +110,7 @@ PrintPanel::PrintPanel(KWebSocketClient &websocket, std::mutex &lock, PrintStatu
 
   lv_obj_set_size(msgbox, LV_PCT(60), LV_PCT(30));
   lv_obj_set_style_border_width(msgbox, 2, 0);
-  lv_obj_set_style_bg_color(msgbox, lv_palette_darken(LV_PALETTE_GREY, 1), 0);
+  lv_obj_set_style_bg_color(msgbox, lv_color_hex(0x13181c), 0);
   
   lv_obj_align(msgbox, LV_ALIGN_CENTER, 0, 0);
 

@@ -4,6 +4,8 @@
 #include "subprocess.hpp"
 
 #include <experimental/filesystem>
+#include <fstream>
+#include <cstdlib>
 
 namespace fs = std::experimental::filesystem;
 namespace sp = subprocess;
@@ -29,7 +31,7 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
 #endif
   , sysinfo_panel()
   , spoolman_panel(sm)
-  , wifi_btn(cont, &network_img, "WIFI", &SettingPanel::_handle_callback, this)
+  , wifi_btn(cont, &network_img, "Wi-Fi", &SettingPanel::_handle_callback, this)
   , restart_klipper_btn(cont, &refresh_img, "Restart Klipper", &SettingPanel::_handle_callback, this)
   , restart_firmware_btn(cont, &refresh_img, "Restart\nFirmware", &SettingPanel::_handle_callback, this)
 #ifdef ZBOLT
@@ -38,8 +40,8 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
   , sysinfo_btn(cont, &sysinfo_img, "System", &SettingPanel::_handle_callback, this)
 #endif
   , spoolman_btn(cont, &spoolman_img, "Spoolman", &SettingPanel::_handle_callback, this)
-  , guppy_restart_btn(cont, &refresh_img, "Restart Guppy", &SettingPanel::_handle_callback, this)
-  , guppy_update_btn(cont, &update_img, "Update Guppy", &SettingPanel::_handle_callback, this)
+  , guppy_restart_btn(cont, &refresh_img, "Restart UI", &SettingPanel::_handle_callback, this)
+  , guppy_update_btn(cont, &update_img, "Update UI", &SettingPanel::_handle_callback, this)
   , printer_select_btn(cont, &print, "Printers", &SettingPanel::_handle_callback, this)
 {
   lv_obj_clear_flag(cont, LV_OBJ_FLAG_SCROLLABLE);
@@ -56,17 +58,40 @@ SettingPanel::SettingPanel(KWebSocketClient &c, std::mutex &l, lv_obj_t *parent,
 
   lv_obj_set_grid_dsc_array(cont, grid_main_col_dsc, grid_main_row_dsc);
 
+  lv_obj_set_style_pad_all(cont, 6, 0);
+  lv_obj_set_style_pad_gap(cont, 6, 0);
+  auto *heading = lv_label_create(cont);
+  lv_label_set_text(heading, "Settings");
+  lv_obj_set_grid_cell(heading, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
+  auto *status = lv_label_create(cont);
+  lv_obj_set_grid_cell(status, LV_GRID_ALIGN_END, 1, 3, LV_GRID_ALIGN_CENTER, 0, 1);
+  lv_obj_set_style_text_color(status, lv_color_hex(0xbacbd7), 0);
+  lv_label_set_text(status, "Maeve / GuppyScreen");
+#if !defined(OS_ANDROID) && !defined(SIMULATOR)
+  auto *timer = lv_timer_create([](lv_timer_t *t) {
+    auto *label = static_cast<lv_obj_t*>(t->user_data);
+    std::ifstream in("/usr/data/guppyscreen/update.status");
+    std::string line;
+    if (std::getline(in, line) && line != lv_label_get_text(label))
+      lv_label_set_text(label, line.c_str());
+  }, 1500, status);
+  lv_obj_add_event_cb(status, [](lv_event_t *e) {
+    lv_timer_del(static_cast<lv_timer_t*>(e->user_data));
+  }, LV_EVENT_DELETE, timer);
+#else
+  guppy_update_btn.disable();
+#endif
   // row 1
-  lv_obj_set_grid_cell(wifi_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 1, 1);
-  lv_obj_set_grid_cell(restart_klipper_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_START, 1, 1);
-  lv_obj_set_grid_cell(restart_firmware_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 1, 1);
-  lv_obj_set_grid_cell(sysinfo_btn.get_container(), LV_GRID_ALIGN_CENTER, 3, 1, LV_GRID_ALIGN_START, 1, 1);
+  lv_obj_set_grid_cell(wifi_btn.get_container(), LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
+  lv_obj_set_grid_cell(restart_klipper_btn.get_container(), LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
+  lv_obj_set_grid_cell(restart_firmware_btn.get_container(), LV_GRID_ALIGN_STRETCH, 2, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
+  lv_obj_set_grid_cell(sysinfo_btn.get_container(), LV_GRID_ALIGN_STRETCH, 3, 1, LV_GRID_ALIGN_STRETCH, 1, 1);
 
   // row 2
-  lv_obj_set_grid_cell(spoolman_btn.get_container(), LV_GRID_ALIGN_CENTER, 0, 1, LV_GRID_ALIGN_START, 2, 1);
-  lv_obj_set_grid_cell(guppy_restart_btn.get_container(), LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_START, 2, 1);
-  lv_obj_set_grid_cell(guppy_update_btn.get_container(), LV_GRID_ALIGN_CENTER, 2, 1, LV_GRID_ALIGN_START, 2, 1);
-  lv_obj_set_grid_cell(printer_select_btn.get_container(), LV_GRID_ALIGN_CENTER, 3, 1, LV_GRID_ALIGN_START, 2, 1);
+  lv_obj_set_grid_cell(spoolman_btn.get_container(), LV_GRID_ALIGN_STRETCH, 0, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
+  lv_obj_set_grid_cell(guppy_restart_btn.get_container(), LV_GRID_ALIGN_STRETCH, 1, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
+  lv_obj_set_grid_cell(guppy_update_btn.get_container(), LV_GRID_ALIGN_STRETCH, 2, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
+  lv_obj_set_grid_cell(printer_select_btn.get_container(), LV_GRID_ALIGN_STRETCH, 3, 1, LV_GRID_ALIGN_STRETCH, 2, 1);
   
 }
 
@@ -113,15 +138,22 @@ void SettingPanel::handle_callback(lv_event_t *event) {
         	spdlog::warn("Failed to restart Guppy Screen. Did not find restart script.");
       }
     } else if (btn == guppy_update_btn.get_container()) {
-      spdlog::trace("update guppy pressed");
-      // TODO: throw this inside the global threadpool to make it async
-      auto update_script = fs::canonical("/proc/self/exe").parent_path() / "update.sh";
-      const fs::path script(update_script);
-      if (fs::exists(script)) {
-	sp::call(script);
-      } else {
-	spdlog::warn("Failed to update Guppy Screen. Did not find update script.");
-      }
+      static const char *choices[] = {"Update", "Cancel", ""};
+      auto *box = lv_msgbox_create(nullptr, "Update UI",
+          "Check maevebaksa/guppyscreen? The screen will restart if an update is available.", choices, false);
+      lv_obj_set_width(box, LV_PCT(78));
+      lv_obj_center(box);
+      lv_obj_add_event_cb(box, [](lv_event_t *e) {
+        auto *dialog = lv_event_get_current_target(e);
+        if (lv_msgbox_get_active_btn(dialog) == 0) {
+          // Refuse legacy vendor scripts on partially upgraded printers.
+          const char *cmd = "cd /usr/data/guppyscreen && "
+              "if test -x ./maeve-checksum && grep -q maeve-checksum ./update.sh; then "
+              "sh ./update.sh; else echo 'Install the Ender bundle via SSH' >update.status; fi";
+          if (std::system(cmd) != 0) spdlog::warn("Could not launch fork updater");
+        }
+        lv_msgbox_close(dialog);
+      }, LV_EVENT_VALUE_CHANGED, nullptr);
     } else if (btn == printer_select_btn.get_container()) {
       spdlog::trace("setting printers pressed");
       printer_select_panel.foreground();

@@ -24,7 +24,7 @@ Selector::Selector(lv_obj_t *parent,
   lv_obj_set_style_pad_all(cont, 0, 0);
   lv_obj_set_style_pad_row(cont, 0, 0);
 
-  auto height = (double)lv_disp_get_physical_ver_res(NULL) * (height_pct / 100.0);
+  auto height = (double)lv_disp_get_ver_res(NULL) * (height_pct / 100.0);
   height = height < 50 ? 50 : height;
   lv_obj_set_size(btnm, LV_PCT(100), height);
   lv_label_set_text(label, label_text);  

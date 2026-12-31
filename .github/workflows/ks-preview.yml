@@ -1,0 +1,32 @@
+name: Touchscreen preview
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'ks/**', '.github/workflows/ks-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libsdl2-dev
+          python3 -m pip install pillow 'websockets>=13,<16'
+          GUPPY_FFCP2= JOBS=3 bash ks/build.sh
+      - run: |
+          python3 ks/test/run.py preview/home.png
+          python3 ks/test/run.py preview/move.png 530,103
+          python3 ks/test/run.py preview/extrude.png 530,248
+          python3 ks/test/run.py preview/settings.png 710,250 710,390
+          python3 ks/test/run.py preview/print.png 610,395
+          python3 ks/test/run.py preview/status.png --printing
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: touchscreen
+          path: preview/

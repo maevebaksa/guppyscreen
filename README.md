@@ -14,15 +14,13 @@ The screenshot is the compiled client connected to simulated Moonraker data. The
 - **Replacement DSI screen like the guide** — use regular KlipperScreen on the Pi, or run the SDL build below in a local graphical session. No Pico is needed.
 - **Existing Linux touch display** — use the SDL client in an X session or adapt GuppyScreen's existing framebuffer targets. Only the Linux SDL build has been exercised for this fork.
 
-## Ender-3 V3 with GuppyScreen already installed
+## Ender-3 V3 with existing GuppyScreen
 
-Experimental full-size rotated MIPS build. Wait for [guppy build](https://github.com/maevebaksa/guppyscreen/actions/workflows/build.yml) to publish the [nightly archive](https://github.com/maevebaksa/guppyscreen/releases/tag/nightly). With the printer idle, run over SSH as root:
+Use the full-size MIPS archive on [ender-build](https://github.com/maevebaksa/guppyscreen/tree/ender-build). The first installation requires the SHA-256 of both install-ender3v3.sh and guppyscreen.tar.gz from the successful Publish Ender SSH bundle job, plus its published revision. Verify the downloaded installer against that trusted hash before running `sh /tmp/guppy.sh install ARCHIVE_SHA256 BUNDLE_REVISION`. The regular release archive alone lacks the Ender TLS helper.
 
-```sh
-wget -O /tmp/guppy.sh https://raw.githubusercontent.com/maevebaksa/guppyscreen/main/install-ender3v3.sh && sh /tmp/guppy.sh
-```
+Then choose **More → Settings → Update UI** on an idle printer. The updater authenticates the fork checksum using an embedded CA bundle and verifies the download before stopping GuppyScreen. The clock must be correct. Status and logs are in /usr/data/guppyscreen/update.status and update.log. Use `sh /usr/data/guppyscreen/install-ender3v3.sh rollback` to restore the previous installation. Upstream helper reinstalls may replace the fork.
 
-Use `sh /tmp/guppy.sh rollback` to restore the last pre-install backup. Verify touch orientation and temperature readings before printing. The existing upstream updater may overwrite this fork.
+Additional panel icons in ks/panels and their 4-bit masks in src/panel_icons.h come from the same KlipperScreen Z-Bolt revision and AGPL license as ks/icons. Masks are resized to 52 and 32 pixels and packed high nibble first.
 
 ## Build on Debian or Raspberry Pi OS
 
