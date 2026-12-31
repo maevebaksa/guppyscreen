@@ -4,7 +4,7 @@ set -eu
 umask 077
 mode=${1:-install}
 case "$mode" in install|check|rollback) ;; *) echo "Usage: sh $0 [install|check|rollback]" >&2; exit 2;; esac
-url=https://github.com/maevebaksa/guppyscreen/releases/download/nightly/guppyscreen.tar.gz
+url=https://raw.githubusercontent.com/maevebaksa/guppyscreen/ender-build
 d=/usr/data/guppyscreen
 svc=/etc/init.d/S99guppyscreen
 base=/usr/data/maeve-guppy-backups
@@ -48,7 +48,7 @@ case "$arch" in mips|mipsel) ;; *) fail "Expected a MIPS printer";; esac
 case "$size" in 480,800|480,1600|480,2400) ;; *) fail "Unexpected display size for the rotated build";; esac
 [ -x "$svc" ] && [ -x "$d/guppyscreen" ] && [ -s "$d/guppyconfig.json" ] || fail "Standard GuppyScreen installation not found"
 [ ! -L "$d/guppyscreen" ] && [ ! -L "$d/guppyconfig.json" ] || fail "Custom symlinks detected"
-for cmd in jq wget pidof mktemp tar dd od; do
+for cmd in jq wget pidof mktemp tar dd od sha256sum; do
     command -v "$cmd" >/dev/null || fail "$cmd is required"
 done
 idle() {
@@ -68,8 +68,16 @@ stage=$(mktemp -d "$base/stage.XXXXXX")
 if [ "$mode" = install ]; then
     pkg="$stage/nightly.tar.gz"
     echo "Fetching Maeve's full-size MIPS build..."
-    wget -O "$pkg" "$url" ||
-        fail "Fork nightly unavailable. Check https://github.com/maevebaksa/guppyscreen/actions and the printer's internet connection."
+    expected=${2:-}
+    if [ -z "$expected" ]; then
+        wget -O "$stage/checksum" "$url/guppyscreen.sha256" || fail "Ender build checksum unavailable"
+        read -r expected rest < "$stage/checksum"
+    fi
+    case "$expected" in *[!0-9a-f]*|'') fail "Invalid SHA-256";; esac
+    [ "${#expected}" -eq 64 ] || fail "Invalid SHA-256 length"
+    wget -O "$pkg" "$url/guppyscreen.tar.gz" || fail "Ender build unavailable"
+    actual=$(sha256sum "$pkg")
+    [ "${actual%% *}" = "$expected" ] || fail "Archive checksum mismatch. Existing installation untouched."
     # Extract only the executable, theme and metadata. Never run bundled installers.
     mkdir -p "$stage/guppyscreen/themes"
     for part in guppyscreen themes/klipperscreen.json .version; do
