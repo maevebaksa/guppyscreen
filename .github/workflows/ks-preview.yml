@@ -5,7 +5,7 @@ on:
     paths: ['src/**', 'ks/**', '.github/workflows/ks-preview.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   simulator:
     runs-on: ubuntu-22.04
@@ -27,6 +27,22 @@ jobs:
           python3 ks/test/run.py preview/settings.png 710,250 710,390
           python3 ks/test/run.py preview/print.png 610,395
           python3 ks/test/run.py preview/status.png --printing
+      - name: Publish only the offline simulator PNGs
+        if: github.ref == 'refs/heads/main' && github.repository == 'maevebaksa/guppyscreen'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/screens.index"
+          git read-tree --empty
+          git add -f preview/*.png
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/ender-previews; then
+            git fetch --depth=1 origin refs/heads/ender-previews
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          tree=$(git write-tree --prefix=preview/)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Simulated touchscreen for $GITHUB_SHA")
+          git push origin "$commit:refs/heads/ender-previews"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,7 +4,7 @@ set -eu
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 export root
-export MOCK_PID=$
+export MOCK_PID=$$
 mkdir -p "$root/bin" "$root/guppyscreen/themes"
 cp "$1" "$root/package"
 hash=$(sha256sum "$root/package" | cut -d' ' -f1)

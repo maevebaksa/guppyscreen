@@ -18,6 +18,8 @@ The screenshot is the compiled client connected to simulated Moonraker data. The
 
 Use the full-size MIPS archive on [ender-build](https://github.com/maevebaksa/guppyscreen/tree/ender-build). The first installation requires the SHA-256 of both install-ender3v3.sh and guppyscreen.tar.gz from the successful Publish Ender SSH bundle job, plus its published revision. Verify the downloaded installer against that trusted hash before running `sh /tmp/guppy.sh install ARCHIVE_SHA256 BUNDLE_REVISION`. The regular release archive alone lacks the Ender TLS helper.
 
+[View the latest 800 × 480 simulator screenshots](https://github.com/maevebaksa/guppyscreen/tree/ender-previews).
+
 Then choose **More → Settings → Update UI** on an idle printer. The updater authenticates the fork checksum using an embedded CA bundle and verifies the download before stopping GuppyScreen. The clock must be correct. Status and logs are in /usr/data/guppyscreen/update.status and update.log. Use `sh /usr/data/guppyscreen/install-ender3v3.sh rollback` to restore the previous installation. Upstream helper reinstalls may replace the fork.
 
 Additional panel icons in ks/panels and their 4-bit masks in src/panel_icons.h come from the same KlipperScreen Z-Bolt revision and AGPL license as ks/icons. Masks are resized to 52 and 32 pixels and packed high nibble first.
