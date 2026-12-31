@@ -257,6 +257,7 @@ void MainPanel::navigate(Action action) {
     return;
   }
   numpad.hide();
+  extruder_panel.hide();
   if (action == Home || action == More || action == Temperature || action == Back) {
     auto printer = Config::get_instance()->get_json("/default_printer");
     std::string heading = printer.is_string() ? printer.get<std::string>() : "Printer";
@@ -266,7 +267,10 @@ void MainPanel::navigate(Action action) {
   }
   switch (action) {
     case Move: homing_panel.foreground(); return;
-    case Extrude: extruder_panel.foreground(); return;
+    case Extrude:
+      lv_label_set_text(title, "Extrude");
+      extruder_panel.foreground();
+      return;
     case Print: print_panel.foreground(); return;
     case Fans: fan_panel.foreground(); return;
     case Led: led_panel.foreground(); return;

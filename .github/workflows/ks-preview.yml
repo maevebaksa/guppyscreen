@@ -24,6 +24,12 @@ jobs:
           python3 ks/test/run.py preview/keypad.png 710,103 530,103
           python3 ks/test/run.py preview/move.png 530,103
           python3 ks/test/run.py preview/extrude.png 530,248
+          python3 ks/test/run.py preview/extrude-presets.png 530,248 530,102
+          python3 ks/test/run.py preview/extrude-selected.png 530,248 530,102 440,425 211,425 520,425 170,260 710,260 | tee /tmp/extrude-test
+          grep -F 'M109 S210\nM83\nG1 E15 F120' /tmp/extrude-test
+          grep -F 'M109 S210\nM83\nG1 E-15 F120' /tmp/extrude-test
+          python3 ks/test/run.py /tmp/extrude-back.png 530,248 40,60 530,100
+          python3 -c "from PIL import Image; assert Image.open('/tmp/extrude-back.png').tobytes() == Image.open('preview/move.png').tobytes()"
           python3 ks/test/run.py preview/settings.png 710,250 710,390
           python3 ks/test/run.py preview/print.png 610,395
           python3 ks/test/run.py preview/status.png 150,15 --printing

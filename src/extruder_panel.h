@@ -16,6 +16,7 @@ class ExtruderPanel : public NotifyConsumer {
   ~ExtruderPanel();
 
   void foreground();
+  void hide();
   void enable_spoolman();  
   void consume(json &j);
   void handle_callback(lv_event_t *e);
@@ -31,19 +32,20 @@ class ExtruderPanel : public NotifyConsumer {
   SpoolmanPanel &spoolman_panel;
   std::string active_tool{"extruder"};
   json readings;
-  SensorContainer extruder_temp;
+  lv_obj_t *tool_card;
+  lv_obj_t *tool_label;
+  lv_obj_t *temperature_btn;
+  lv_obj_t *preset_label;
+  void presets(bool visible);
   Selector temp_selector;
   Selector length_selector;
   Selector speed_selector;
-  lv_obj_t *rightside_btns_cont;
-  lv_obj_t *leftside_btns_cont;
   ButtonContainer load_btn;
   ButtonContainer unload_btn;
   ButtonContainer cooldown_btn;
   ButtonContainer spoolman_btn;
   ButtonContainer extrude_btn;
   ButtonContainer retract_btn;
-  ButtonContainer back_btn;
   std::string load_filament_macro;
   std::string unload_filament_macro;
   std::string cooldown_macro;
