@@ -647,7 +647,7 @@ void PrintStatusPanel::refresh_metrics() {
   }
   std::string details;
   if(info_view==Info::Motion) {
-    details=fmt::format("Speed     {:.0f} / {:.0f} mm/s\nAcceleration     {:.0f} mm/s²\nX {:.1f}   Y {:.1f}   Z {:.2f}\nZ offset     {:.3f} mm\nLayer     {}",
+    details=fmt::format("Speed     {:.0f} / {:.0f} mm/s\nAcceleration     {:.0f} mm/s^2\nX {:.1f}   Y {:.1f}   Z {:.2f}\nZ offset     {:.3f} mm\nLayer     {}",
       speed,requested,number("/printer_state/toolhead/max_accel"),number("/printer_state/gcode_move/gcode_position/0"),
       number("/printer_state/gcode_move/gcode_position/1"),z,number("/printer_state/gcode_move/homing_origin/2"),layer_text);
   } else if(info_view==Info::Extrusion) {
